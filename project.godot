@@ -1,0 +1,39 @@
+; Kilómetro 13 · Godot 4.7
+config_version=5
+
+[application]
+config/name="Getafe - Kilómetro 13"
+config/description="Mundo abierto de conducción y aventuras en Getafe"
+config/version="0.1.0"
+run/main_scene="res://game/game.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="GetafeK13"
+config/icon="res://assets/icon.svg"
+boot_splash/bg_color=Color(0.031, 0.06, 0.1, 1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=810
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/vsync/vsync_mode=1
+
+[audio]
+driver/mix_rate=44100
+
+[physics]
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=8
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.055, 0.103, 0.149, 1)
+anti_aliasing/quality/msaa_3d=1
+textures/default_filters/use_nearest_mipmap_filter=false
+lights_and_shadows/directional_shadow/size=2048
+limits/opengl/max_lights_per_object=4

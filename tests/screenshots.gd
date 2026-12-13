@@ -1,0 +1,121 @@
+extends SceneTree
+# Automated visual review. Run on a graphical display, never against the user's save.
+var game
+var target:=""
+var failures:=0
+var subset=[]
+func _initialize():
+	call_deferred("start")
+func snap(label:String):
+	if subset and !subset.has(label):return
+	var path=target.path_join(label+".png")
+	for i in 2:
+		game.render_frame(.016)
+		await RenderingServer.frame_post_draw
+	var buffer=root.get_texture().get_image()
+	if buffer.save_png(path)!=OK:failures+=1
+	print("capture ",label,"   ",buffer.get_size())
+
+func prepare(code:String,position:Vector2,angle:float):
+	if game.vehicle:game._exit(true)
+	var item=null
+	for c in game.traffic.all:
+		if c.code==code and c.flat().distance_to(position)<8:
+			item=c
+			break
+	if !item:item=game.traffic.spawn(code,position,angle)
+	item.rotation.y=angle
+	item.set_xz(position)
+	game.traffic.refresh(position,true)
+	game._enter(item,true)
+	game.camera.set_angle(angle)
+	game.city.update_detail(game.focus3())
+	game.city.update_sun(game.hour,game.sim_time,game.wetness)
+	game._refresh_hud()
+	game.update_route()
+	game.zone_timer=1.6
+	game.card_time=0.
+	game.msg_time=0.
+	game.banner_time=0.
+	game.render_frame(.05)
+
+func start():
+	var args=OS.get_cmdline_user_args()
+	if args.is_empty():quit(2);return
+	target=args[0]
+	subset=args.slice(1)
+	DirAccess.make_dir_recursive_absolute(target)
+	game=load("res://game/game.tscn").instantiate()
+	game.testing=true
+	root.add_child(game)
+	await process_frame
+	await snap("menu")
+	game.saved={"area":"Juan de la Cierva","cash":3470,"story":6}
+	await snap("continuar")
+	game.saved={}
+	game.start_game(false)
+	await snap("inicio")
+	game.interact_vehicle()
+	for i in 9:game.simulate(1./60.,Vector2(0,1),false,false,0.,false)
+	await snap("coche")
+	for view in ["pause","settings","help","credits","map","phone","travel","wardrobe","dealer","shop","jobs","photo"]:
+		game.set_state(view)
+		game.msg_time=0.
+		await snap(view)
+	game.set_state("play")
+	game.warp(Vector2(.1,-205),true)
+	game.vehicle.rotation.y=0.
+	game.camera.set_angle(0.)
+	game.camera.tilt=.246
+	game.sim_time=32.
+	game.card_time=0.
+	game.zone_timer=2.
+	game.vehicle.speed=26.2
+	game.vehicle.velocity=game.vehicle.forward()*26.2
+	game.jobs.stage=3
+	game.jobs._select(game)
+	game.update_route()
+	game.traffic.refresh(game.focus2())
+	game._refresh_hud()
+	game.render_frame(.016)
+	await snap("conduccion")
+	game.hour=22.3
+	game.city.update_sun(game.hour,2.)
+	game.traffic.vandalism(2,game,"Alerta")
+	game.msg_time=0.
+	game.city.update_detail(game.focus3())
+	await snap("noche")
+	game.traffic.clear_search()
+	game.hour=16.3
+	game.jobs.start(8,game)
+	prepare("plane",Vector2(206,789),0.)
+	game.jobs.stage=1
+	game.jobs._select(game)
+	game.update_route()
+	await snap("pista")
+	game.vehicle.position=Vector3(206,103,278)
+	game.vehicle.height=103.
+	game.vehicle.speed=55.
+	game.camera.tilt=.456
+	game.camera.reset=true
+	game.city.update_detail(game.focus3())
+	game.traffic.refresh(game.focus2(),true)
+	game._refresh_hud()
+	game.update_route()
+	await snap("vuelo")
+	game.jobs.start(7,game)
+	prepare("boat",Vector2(game.nav.river(-604)+17,-604),PI)
+	game.jobs.stage=1
+	game.jobs._select(game)
+	game.update_route()
+	await snap("rio")
+	game.jobs.cancel(game)
+	prepare("moto",Vector2(-661,649),0)
+	await snap("moto")
+	prepare("heli",Vector2(81,445),0.)
+	await snap("heli")
+	game.sfx.shutdown()
+	await create_timer(.14).timeout
+	game.queue_free()
+	await process_frame
+	quit(failures)

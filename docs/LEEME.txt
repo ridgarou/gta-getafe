@@ -1,0 +1,72 @@
+GETAFE · KILÓMETRO 13
+Versión 0.1.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
+
+ARRANQUE
+Extrae el ZIP completo y abre GetafeK13.exe. No hay instalador. Usa Intro
+para aceptar, las flechas para elegir y Esc para volver. Pulsa F11 para
+alternar entre ventana y pantalla completa. El juego requiere OpenGL 3.3.
+
+TU PRIMERA VUELTA
+Álex aparece en la plaza junto al Furia GT naranja. Pulsa F y luego W.
+Gira a la izquierda con A para cruzar el arco amarillo. En el siguiente
+cruce toma la derecha con D. Sigue la ruta del radar y detente en la
+universidad con S. Pulsa J y elige Historia para aceptar el siguiente
+capítulo. Puedes aplazar un encargo desde esa misma pantalla.
+
+Para explorar libremente, abre el mapa con M. Pulsa Tab para ver las
+capas, usa la rueda para acercar, arrastra para mover y haz clic para
+trazar una ruta de color turquesa. Supr devuelve el GPS al encargo.
+Con F en el mapa viajas a pie al lugar marcado. Se conserva el vehículo
+en el lugar donde lo dejaste durante esa sesión. Las persecuciones y
+las pruebas cronometradas en marcha impiden el viaje rápido.
+
+VEHÍCULOS
+Acércate y pulsa F. Si hay alguien al volante, tomar el vehículo puede
+atraer a las patrullas. Detente antes de bajar. Con G puedes solicitar
+un vehículo propio, comprar otro o marcar una aeronave o una lancha.
+Encuentra un taller en M y pulsa E junto a él para pintar, reparar o
+mejorar el motor. Retroceso devuelve un vehículo atascado a la ruta.
+
+  W A S D o flechas    Mover, acelerar, frenar, dar marcha atrás y girar
+  Ratón y rueda        Cámara y zoom
+  Mayús                Correr a pie o gastar turbo al acelerar
+  Espacio              Saltar a pie o derrapar al volante
+  Ctrl                 Agacharse
+  X                    Golpe corto a pie
+  Clic der. / izq.     Apuntar y lanzar pintura a pie
+  C / V                Cambiar cámara y mirar atrás
+  H / L / R            Claxon o sirena, luces y emisora
+  Tab / J / G          Teléfono, encargos y garaje
+  N / F6               Avanzar el reloj y cambiar el tiempo
+  P                    Modo foto. Espacio guarda y H oculta las ayudas
+  Esc / F1 / F5        Pausa, controles y guardar
+
+AIRE Y AGUA
+En la Base Aérea hay una avioneta al sur de la pista y un helicóptero
+junto a los hangares. Con la avioneta, mantén W hasta superar los 70 km/h
+y pulsa Espacio para ascender. Con el helicóptero puedes subir en vertical.
+Espacio o Q ganan altura y Ctrl o E permiten descender. A y D giran.
+Aterriza y frena antes de pulsar F. En el río usa W A S D para navegar y
+acércate a la orilla para desembarcar.
+
+MANDO COMPATIBLE CON XBOX
+Palanca izquierda para caminar y girar, derecha para mirar. A para
+saltar, derrapar o ascender. B para interactuar o descender. Y para
+subir y bajar. Gatillos para acelerar y frenar, LB para correr o turbo,
+RB para cambiar de emisora o lanzar pintura a pie, X para el golpe
+corto y cruceta arriba para el teléfono. Menú pausa y Vista abre el mapa.
+Usa la cruceta para elegir, A para aceptar y B para volver. Algunas
+acciones y la selección libre del mapa requieren teclado o ratón.
+
+PARTIDAS Y FOTOS
+Pulsa Windows + R y escribe %APPDATA%\GetafeK13 para abrir la carpeta.
+La partida ocupa una ranura, con autoguardado y copia anterior de
+recuperación. El juego guarda al salir. Los encargos sin límite de tiempo
+se recuperan en su etapa actual. Las contrarrelojes vuelven a la salida.
+
+Si el juego va lento, selecciona Calidad ligera, 30 FPS y Tráfico bajo en
+Ajustes. Esta versión preliminar se distribuye sin firma digital.
+El mapa y los accesos de la base son ficticios. Consulta las licencias
+de Godot y de las tipografías en la carpeta Licencias.
+
+https://github.com/ridgarou/gta-getafe

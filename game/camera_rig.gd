@@ -1,0 +1,153 @@
+extends Camera3D
+## Orbit camera with active obstruction checks, plus an independent photo orbit.
+var yaw:=0.
+var tilt:=.217
+var look_idle:=0.
+var mode:=0
+var zoom:=1.
+var sensitivity:=1.
+var target_smooth:=Vector3.ZERO
+var quake:=0.
+var game_time:=0.
+var reset:=true
+var photo_yaw:=0.
+var photo_tilt:=.15
+var photo_zoom:=6.
+var mouse_free:=false
+var recoil:=0.
+
+func setup():
+	current=true
+	far=3650
+	near=.138
+	fov=62.
+	keep_aspect=Camera3D.KEEP_HEIGHT
+
+func aim()->Vector2:
+	return Vector2(-sin(yaw),-cos(yaw))
+
+func switch_view():
+	mode=(mode+1)%3
+	reset=true
+
+func orbit(delta:Vector2,photo:bool):
+	if photo:
+		photo_yaw-=delta.x*.00415*sensitivity
+		photo_tilt=clampf(photo_tilt+delta.y*.003*sensitivity,-.19,1.49)
+	else:
+		yaw-=delta.x*.0034*sensitivity
+		tilt=clampf(tilt+delta.y*.00264*sensitivity,-.192,1.24)
+		look_idle=1.98
+
+func change_zoom(n:float,photo:bool):
+	if photo:photo_zoom=clampf(photo_zoom*pow(1.13,n),1.25,85.)
+	else:zoom=clampf(zoom+.095*n,.66,1.55)
+
+func photo_start():
+	photo_yaw=yaw
+	photo_tilt=tilt
+	photo_zoom=6.9
+
+func set_angle(angle:float):
+	yaw=angle
+	tilt=.216
+	look_idle=0.
+	reset=true
+
+func cover(t:float):
+	# A slow dolly across the square, looking past the coupé towards the town hall.
+	var eye=Vector3(14.06+sin(t*.119)*.24,1.47+sin(t*.176)*.084,6.37+cos(t*.131)*.24)
+	var to=Vector3(19.14,1.89,-1.31)
+	look_at_from_position(eye,to)
+	fov=45.
+
+func update(game,dt:float):
+	game_time+=dt
+	var car=game.vehicle
+	var center:Vector3=game.focus3()
+	if game.state=="photo":
+		var target=center+Vector3.UP*(.88 if car else 1.04)
+		var offset=Vector3(sin(photo_yaw)*cos(photo_tilt),sin(photo_tilt),cos(photo_yaw)*cos(photo_tilt))*photo_zoom
+		var point=game.nav.camera_point(target,target+offset)
+		if target.distance_to(point)>.09:look_at_from_position(point,target)
+		fov=48
+		return
+	look_idle=maxf(0.,look_idle-dt)
+	var ideal_fov=62.
+	var dist=4.18
+	var focus_h=1.29
+	var ahead=0.
+	var angle=yaw
+	var pitch=tilt
+	var first=mode==2
+	if car:
+		var air=car.drive_type=="air"
+		var along=absf(car.speed)
+		var blend=clampf(along/car.spec.max,.0,1.2)
+		if look_idle<=0. and (along>.6 or air or first):
+			yaw=lerp_angle(yaw,car.rotation.y,clampf(dt*(7.8 if air else 7.1),0.,1.))
+			var default_angle=.269 if !air else .232
+			tilt=lerpf(tilt,default_angle,minf(1.,dt*2.35))
+		angle=yaw
+		pitch=tilt
+		dist=clampf(car.spec.length*1.126+2.18,5.67,14.)
+		dist+=blend*1.58
+		ahead=clampf(along*.044,0.,2.83)
+		focus_h=1.25 if car.spec.length<5 else 1.93
+		if car.drive_type=="two":focus_h=1.39
+		if air:
+			dist=14.75 if car.code=="plane" else 13.81
+			focus_h=2.19
+			ahead+=1.24
+		ideal_fov=57.8+blend*9.58+(6.5 if game.driving.boosting else 0.)
+		if first:
+			focus_h=1.26 if car.spec.length<5.2 else 2.37
+			if car.drive_type=="two":focus_h=1.31
+			if car.code in ["buggy","forklift","boat"]:focus_h=1.53
+			angle=car.rotation.y
+			pitch=clampf(tilt*.3-.049,-.09,.21)
+			dist=-car.spec.length*.435
+			if car.code=="plane":dist=-4.06
+			if car.code=="heli":dist=-3.28
+			ideal_fov=78.
+	else:
+		ideal_fov=62.+minf(game.walk_vel.length(),7.)*.44
+		if game.hero.crouch:focus_h=1.01
+		if game.hero.water:focus_h=.49
+		if first:
+			focus_h=1.63 if !game.hero.crouch else 1.31
+			if game.hero.water:focus_h=.41
+			dist=-.24
+			ideal_fov=78.
+		if game.aiming and !first:
+			dist=2.34
+			focus_h=1.54
+			ideal_fov=49.
+	if !first:
+		dist*=zoom*(1.46 if mode==1 else 1.)
+		if mode==1:pitch+=.149
+	if game.look_back and !first:angle+=PI
+	var forward=Vector3(-sin(angle),0,-cos(angle))
+	var right=Vector3(-forward.z,0,forward.x)
+	var pivot=center+Vector3.UP*focus_h
+	if !first and !car:
+		pivot+=right*(.482 if game.aiming else .212)
+	if reset or first or target_smooth.distance_to(pivot)>12.:target_smooth=pivot
+	else:
+		var smoothing=1.-exp(-dt*(20. if car else 22.))
+		target_smooth=target_smooth.lerp(pivot,smoothing)
+	reset=false
+	var want=target_smooth-forward*dist*cos(pitch)+Vector3.UP*dist*sin(pitch)
+	var point=game.nav.camera_point(target_smooth,want) if !first else want
+	var to=target_smooth+forward*ahead
+	if first:to=point+forward*cos(pitch)-Vector3.UP*sin(pitch)
+	if point.distance_to(to)<.35 or Vector2(point.x-to.x,point.z-to.z).length()<.057:
+		point=target_smooth+Vector3.UP*.38
+		to=point+forward
+	quake=move_toward(quake,0.,dt*1.67)
+	if game.shake:
+		point+=right*sin(game_time*104.)*quake*.34+Vector3.UP*sin(game_time*73.)*quake*.23
+	look_at_from_position(point,to)
+	fov=lerpf(fov,ideal_fov,clampf(dt*6.43,0.,1.))
+	if !car:game.hero.visible=!first and center.distance_to(point)>1.35
+	else:game.hero.visible=car.drive_type=="two" and !first

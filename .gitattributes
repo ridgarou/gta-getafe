@@ -1,0 +1,9 @@
+* text=auto
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.py text eol=lf
+*.k13 binary
+*.png binary
+*.ogg binary
+*.wav binary
+*.ttf binary

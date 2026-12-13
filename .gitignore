@@ -1,0 +1,11 @@
+# Godot 4
+.godot/
+*.tmp
+*.log
+build/
+dist/
+exports/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
