@@ -34,11 +34,13 @@ func setup(library:Dictionary,fl,id:int,scale_factor:=1.0):
 	skins=library
 	pelvis=_bone(self,Vector3(0,.955,0))
 	torso=_bone(pelvis,Vector3.ZERO)
-	head=_bone(torso,Vector3(0,.536,-.012))
+	head=_bone(torso,Vector3(0,.567,-.016))
+	head.scale=Vector3.ONE*1.042
 	for s in [-1,1]:
-		var a=_bone(torso,Vector3(.229*s,.448,0))
+		var a=_bone(torso,Vector3(.201*s,.424,-.006))
 		arms.append(a)
 		hands.append(_bone(a,Vector3(0,-.309,0)))
+		hands[-1].scale.x=s
 		var t=_bone(pelvis,Vector3(.094*s,-.013,0))
 		thighs.append(t)
 		var k=_bone(t,Vector3(0,-.427,0))
@@ -87,7 +89,7 @@ func pose(dt:float,speed:float,jumping:=false,riding:="",height:=0.):
 	var running=smoothstep(.35,.91,pace)
 	phase=wrapf(phase+dt*(6.34+pace*6.66)*walking,0.,TAU)
 	var stride=sin(phase)
-	var idle=sin(second*2.7)*.006
+	var idle=sin(second*2.36)*.0039
 	var bob=absf(sin(phase))*.048*walking
 	shadow.visible=height<1.6 and riding=="" and !water
 	shadow.position.y=(.036-height)/body_scale
@@ -95,10 +97,13 @@ func pose(dt:float,speed:float,jumping:=false,riding:="",height:=0.):
 	stagger=maxf(0.,stagger-dt)
 	var kick=maxf(0.,sin(gesture*PI/.38))
 	var hit=clampf(stagger*2.,0.,1.)
-	pelvis.position.y=.955+bob+idle
+	var rest=1.-walking if !jumping and !crouch and !water and riding=="" else 0.
+	var lean=(.024+.009*sin(second*1.12))*rest
+	pelvis.position.x=lean
+	pelvis.position.y=.955+bob+idle-.006*rest
 	pelvis.rotation=Vector3(0.,stride*.089*walking,0.)
-	torso.rotation=Vector3(-.052-pace*.231+hit*.34,-.192*stride*walking+kick*(1-arm_side*2)*.46,.03*stride*walking)
-	head.rotation=Vector3(.041+pace*.18,-torso.rotation.y*.65,0.)
+	torso.rotation=Vector3(-.052-pace*.231+hit*.34,-.192*stride*walking+kick*(1-arm_side*2)*.46,.03*stride*walking+lean*1.38)
+	head.rotation=Vector3(.041+pace*.18+idle*2.4,-torso.rotation.y*.65+sin(second*.882)*.083*(1.-walking),.009*stride)
 	if crouch:
 		pelvis.position.y-=.302
 		torso.rotation.x-=.33
@@ -123,7 +128,11 @@ func pose(dt:float,speed:float,jumping:=false,riding:="",height:=0.):
 		var knee=-(.083+maxf(0.,sweep)*(.62+running*.92))*walking
 		var arm=-stride*(.39+.29*running)*walking*(1.-i*2.)-.101
 		var elbow=.205+.733*running
-		var swing=.138+.07*walking
+		var swing=.087+.093*walking
+		thigh+=rest*(.064-.061*s)
+		knee+=rest*(-.068+.047*s)
+		arm+=rest*(s*.084+idle*3.)
+		elbow+=rest*(.068-s*.087)
 		if gesture>0:
 			arm+=push*1.52
 			elbow=1.08-push*.97
@@ -155,9 +164,9 @@ func pose(dt:float,speed:float,jumping:=false,riding:="",height:=0.):
 		if stagger>0:
 			arm=hit*1.65
 			elbow=hit*.69
-		thighs[i].rotation=Vector3(thigh,.016*s,s*(.021 if riding=="" else .169))
+		thighs[i].rotation=Vector3(thigh,(.019+.097*rest)*s,s*(.037 if riding=="" else .169)-lean*1.18)
 		shins[i].rotation.x=knee
-		feet[i].rotation.x=-(thigh+knee)*.72
+		feet[i].rotation=Vector3(-(thigh+knee)*.72,.079*rest*s,-thighs[i].rotation.z*rest)
 		arms[i].rotation=Vector3(arm,s*.027,s*swing)
 		hands[i].rotation=Vector3(elbow,.0,-s*.071)
 

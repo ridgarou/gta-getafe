@@ -1,6 +1,10 @@
 # El Getafe de Radio 13
 
-Las 32 zonas son destinos del GPS. Cada una tiene su propio casete coleccionable. La escala está comprimida para que sea posible cruzar la ciudad en pocos minutos y cambiar de vehículo durante la partida. La base aérea se presenta como un aeroclub de ficción.
+Las 32 zonas son destinos del GPS. Cada una tiene su propio casete coleccionable. El mapa usa metros locales, con origen en 40,3047° N, 3,731° O. El plano de navegación y el mundo 3D comparten la misma red. Pulsa **M**, elige una zona y marca una ruta. Para ir directamente, usa **F** en el mapa.
+
+La edición jugable contiene 22.180 tramos y 19.796 nodos. Suman unos 893 km de juego contando calzadas desdobladas, enlaces, caminos rurales, vías de servicio y calles peatonales. La cifra no representa los kilómetros oficiales de calles de Getafe. Los nueve talleres y las once estaciones de viaje conectan recorridos cortos con desplazamientos largos.
+
+![La plaza de la Constitución y el Ayuntamiento en el juego](capturas/plaza.png)
 
 ## Zonas residenciales
 
@@ -16,17 +20,64 @@ El Casar, El Rosón, Cerro de los Ángeles, La Aldehuela y Base Aérea.
 
 ![Lancha en el Manzanares](capturas/rio.png)
 
-### Tres paseos para empezar
+## Cuatro paseos para empezar
 
 - En **Centro**, gira alrededor de la plaza de la Constitución, busca la catedral de la Magdalena y sigue hacia la universidad.
+- Hacia el **Cerro de los Ángeles**, busca la carretera al Cerro y sigue la subida por el pinar. Deja el coche junto a la explanada. Entre la basílica y el monumento antiguo hay un casete de Radio 13. El campanario de ladrillo señala la ermita.
 - En **Perales del Río**, ve al embarcadero, pulsa **F** junto a la lancha y navega hacia el sur por el Manzanares.
 - En **Base Aérea**, busca el helicóptero en la plataforma norte o la avioneta en el extremo sur de la pista. **G** permite seleccionar cada vehículo y marcar dónde está.
 
-### Referencias
+## El Cerro de los Ángeles
 
-La selección de nombres se contrastó con publicaciones del Ayuntamiento de Getafe. Los enlaces sirven como referencia de toponimia. La cartografía y los modelos del juego son de elaboración propia.
+![Explanada y basílica del Sagrado Corazón](capturas/cerro.png)
+
+El relieve se obtiene de una cuadrícula de 201 × 201 puntos, espaciados cinco metros. La subida gana unos 46,5 m desde la carretera de acceso en el juego. La ladera se ha suavizado y la explanada se ha nivelado. Se modelaron por separado la basílica, la figura del monumento, el grupo antiguo, la ermita, el convento y el seminario. Los exteriores se pueden recorrer a pie. El resto del municipio tiene relieve simplificado.
+
+![El Cerro y sus accesos vistos desde el aire](capturas/pinar.png)
+
+## Cómo se construyó la ciudad
+
+- El extracto de OpenStreetMap conserva 28.055 vías y contornos, incluidas 14.263 huellas de edificio. En 7.728 casos hay un número de plantas declarado. Se añaden 1.460 volúmenes de juego elaborados a partir de datos del Catastro. El generador calcula fachadas, ventanas, balcones, comercios, cubiertas y zonas de paso.
+- Se recortan las parcelas junto al carril jugable y se descartan segmentos aislados de la red. Se adaptan anchos, puentes y arcenes para circular con autobuses y vehículos de emergencia. Las fronteras de las zonas de juego se aproximan cuando faltan límites oficiales. El GPS es una ayuda lúdica.
+- El Manzanares tiene unos 11,3 km de cauce en el entorno jugable, tres puentes y tres embarcaderos inventados. La base aérea es un aeroclub ficticio con circuito de saltos, hangares, helipuertos y pista. La actividad, las misiones, los accesos y la señalización son de ficción.
+- Se revisaron vistas aéreas del PNOA para situar las referencias del centro, los barrios, las zonas industriales y el Cerro. Las fotografías de calle sirven para elegir siluetas y materiales. Las fachadas comunes son aproximaciones que comparten elementos. No se incluyen fotografías de Google, Street View o Wikimedia en el juego.
+
+## Referencias
+
+### Fotografías y planos
+
+- [Fotografías del Cerro de los Ángeles](https://commons.wikimedia.org/wiki/Category:Cerro_de_los_%C3%81ngeles), [monumento](https://cerrodelosangeles.es/monumento/), [ermita](https://cerrodelosangeles.es/ermita/) y [conjunto antiguo](https://cerrodelosangeles.es/monumento-antiguo/).
+- [Ortofoto del Cerro en el servicio PNOA del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-3.687,40.306,-3.681,40.311&WIDTH=1280&HEIGHT=1360&FORMAT=image/jpeg).
+- Wikimedia Commons, [calles](https://commons.wikimedia.org/wiki/Category:Streets_in_Getafe), [edificios](https://commons.wikimedia.org/wiki/Category:Buildings_in_Getafe), [barrios](https://commons.wikimedia.org/wiki/Category:Neighborhoods_in_Getafe) y [Ayuntamiento](https://commons.wikimedia.org/wiki/Category:Town_hall_of_Getafe).
+- [Sector III](https://es.wikipedia.org/wiki/Sector_III_(Getafe)), [Perales del Río](https://commons.wikimedia.org/wiki/Category:Perales_del_R%C3%ADo), [El Bercial](https://commons.wikimedia.org/wiki/Category:El_Bercial,_Getafe), [Los Molinos](https://commons.wikimedia.org/wiki/Category:Los_Molinos,_Getafe), [La Alhóndiga](https://commons.wikimedia.org/wiki/Category:La_Alh%C3%B3ndiga,_Getafe) y [Getafe Norte](https://commons.wikimedia.org/wiki/Category:Getafe_Norte).
+
+### Topónimos municipales
 
 - [Concejales y concejalas de tu barrio, 2026](https://getafe.es/wp-content/uploads/20260209_1000_participacion_concejales_barrio_general_cartel_a3.pdf)
 - [Fondo de Industria y polígonos de Getafe](https://getafe.es/el-ayuntamiento-de-getafe-adjudica-el-fondo-de-industria-2016-con-el-que-impulsa-la-mejora-y-el-desarrollo-de-los-poligonos-industriales/)
 - [Los Gavilanes](https://getafe.es/tag/los-gavilanes/)
 - [El Rosón](https://getafe.es/tag/el-roson/)
+
+## Datos y reconstrucción
+
+**© OpenStreetMap contributors**, [ODbL 1.0](licencias/ODbL-1.0.txt). [Atribución y condiciones](https://www.openstreetmap.org/copyright). La base geográfica derivada se ofrece bajo ODbL 1.0. El [extracto](../tools/data/getafe.json.gz), el [grafo de juego](../world/city.json), los [generadores](../tools/) y los ajustes de la red permiten recuperar y reconstruir estos datos. Los avisos completos y las licencias independientes de los materiales se encuentran en [FUENTES.txt](licencias/FUENTES.txt).
+
+**Obra derivada de MDT05 y PNOA**, servicios consultados en 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [ign.es](https://www.ign.es/) y [scne.es](https://www.scne.es/). [Condiciones](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf). Volúmenes complementarios elaborados a partir de INSPIRE Buildings, Dirección General del Catastro, Getafe, agosto de 2026. La adaptación carece de valor registral.
+
+Para usar los generadores desde la raíz basta con los archivos incluidos en `tools/data/` y las dependencias de Python. El juego y la exportación normal prescinden de estos pasos.
+
+```sh
+python -m pip install -r tools/requirements-map.txt
+python tools/botany.py
+python tools/city.py
+python tools/fleet.py
+python tools/people.py
+```
+
+Para actualizar los datos desde las fuentes, descarga las entradas originales por separado y ejecuta estos comandos antes de generar la ciudad. Los enlaces a servicios activos pueden devolver ediciones posteriores.
+
+| Entrada | Generador | SHA-256 de la entrada utilizada |
+| --- | --- | --- |
+| [Madrid, Geofabrik](https://download.geofabrik.de/europe/spain/madrid/madrid-latest.osm.pbf), 12/12/2026 | `python tools/extract_osm.py madrid-latest.osm.pbf` | `4fc9c39a53d765564540173f3082ed40f491ff03ff9a6f4dbd809bb7d2cf307f` |
+| [Edificios de Getafe](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/28/28065-GETAFE/A.ES.SDGC.BU.28065.zip) | `python tools/cadastre.py A.ES.SDGC.BU.28065.zip` | `ea960f1be188ae4ead79b8a8612604c8d079f06c56ebe7d9d434ab22733ecaa8` |
+| [MDT05 del Cerro, EPSG 25830](https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion25830_5&SUBSET=x%28441200,442500%29&SUBSET=y%284461500,4462800%29&FORMAT=GEOTIFFINT16) | `python tools/relief.py cerro.tif` | `004820edd7aa3df85958d9b0c122e63bec379db84636d0a75d9d28b8cfc87fba` |

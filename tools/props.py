@@ -1,6 +1,7 @@
 """Street furniture and vegetation. Models are shared by all city blocks."""
 from mesh import *
 import random
+from botany import tree, palm, conifer, bush
 
 def foliage(m,x,y,z,rx,ry,rz,c,seed):
     rng=random.Random(seed)
@@ -17,34 +18,6 @@ def foliage(m,x,y,z,rx,ry,rz,c,seed):
         m.tri(a[i],a[j],(x,y-ry*.86,z),tint(c,.73))
         m.quad(a[j],a[i],b[i],b[j],tint(c,rng.uniform(.84,1.07)))
         m.tri(b[j],b[i],(x+.11,y+ry,z-.16),tint(c,rng.uniform(1,1.2)))
-
-def tree(m,index):
-    c=['83b441','529761','639a3c','aea93d'][index]
-    m.cyl(0,0,0,.24,3.8,'75503a',7,.13,BARK)
-    for i in range(3):
-        a=i*math.tau/3+index
-        x,z=math.cos(a),math.sin(a)
-        m.quad((0,1.7,-.1),(x*1.72,4,z*1.72),(x*1.7,4.35,z*1.7),(0,2.44,.15),'775139')
-        foliage(m,x*1.15,4.24+i*.55,z*1.15,1.82,1.93,1.85,tint(c,.86+.083*i),i*17+index)
-    foliage(m,-.25,6.35,.04,2,1.73,2,tint(c,1.02),index*11)
-
-def palm(m):
-    m.cyl(0,0,0,.27,7.35,'976d51',9,.18,BARK)
-    m.cyl(0,6.5,0,.18,1,'936031',9,.63)
-    for i in range(12):
-        c=['409259','6eb04f','95ba38','96b348'][i%4]
-        a=math.tau*i/12
-        h=8.3+.9*(i%2)
-        u,v=math.cos(a),math.sin(a)
-        b=(0,7.4,0)
-        l=(1.61*u+.56*v,h-.32,1.61*v-.56*u)
-        r=(1.61*u-.56*v,h-.32,1.61*v+.56*u)
-        p=((3.65-i%2)*u,h-2.17,(3.65-i%2)*v)
-        t=(1.8*u,h,1.8*v)
-        m.tri(r,t,b,c)
-        m.tri(t,l,b,tint(c,.87))
-        m.tri(r,p,t,tint(c,.95))
-        m.tri(t,p,l,c)
 
 def bench(m):
     for x in (-.68,.68):
@@ -143,15 +116,11 @@ class Catalogue:
         self.instances=defaultdict(list)
         for i in range(4):self.register('tree'+str(i),tree,i)
         self.register('palm',palm)
-        m=self.register('pine')
-        m.cyl(0,0,0,.22,6,'7b4f37',7,.18,BARK)
-        for i in range(3):
-            m.cone(0,1.56+i*1.7,0,2.52-i*.44,4.77,['32714a','46854e','619b56'][i],8)
-        m=self.register('cypress')
-        m.cyl(0,0,0,.17,2,'60432f',6)
-        foliage(m,0,4.43,0,1.24,4.33,1.24,'387449',42)
-        m=self.register('bush')
-        foliage(m,0,.65,0,1.28,.97,1.17,'619639',34)
+        self.register('lantern',lantern)
+        self.register('squarelight',squarelight)
+        self.register('pine',conifer)
+        self.register('cypress',conifer,True)
+        self.register('bush',bush)
         for name,f in [('bench',bench),('lamp',lamp),('bin',bin_),('table',table),('planter',planter),
                        ('signal',signal),('ac',ac),('shelter',shelter),('crane',crane)]:
             self.register(name,f)
@@ -218,3 +187,33 @@ class Catalogue:
                 f.write(PACK(32,len(a)))
                 f.write(struct.pack('<%df'%len(a),*a))
         print(f'{len(self.names)} shared models | {sum(map(len,self.instances.values()))} instances')
+
+def lantern(m):
+    """Three-globe crimson street lantern of the older pedestrian shopping streets."""
+    color='853531'
+    bronze='ad764e'
+    for y,r,t,h in [(0,.366,.33,.23),(.22,.32,.19,.59),(.8,.21,.115,.83),
+                    (1.6,.128,.077,2.52),(4.1,.12,.17,.17),(4.2,.14,.07,.5)]:
+        m.cyl(0,y,0,r,h,color,12,t)
+    for y,r in [(.22,.344),(.8,.24),(1.63,.151),(1.79,.154),(4.24,.184)]:
+        m.cyl(0,y,0,r,.059,bronze,12)
+    m.box(0,4.23,0,1.37,.084,.081,color)
+    for s in (-1,0,1):
+        y=4.26+(.53 if s==0 else .03)
+        x=s*.581
+        m.cyl(x,y-.05,0,.077,.21,color,10,.149)
+        m.cyl(x,y+.14,0,.121,.22,'faf2d1',12,.231,LAMP)
+        m.cyl(x,y+.36,0,.231,.19,'faf2d1',12,.154,LAMP)
+        m.cyl(x,y+.54,0,.151,.078,bronze,12,.061)
+        m.cyl(x,y+.61,0,.046,.15,bronze,7,0)
+
+def squarelight(m):
+    m.cyl(0,0,0,.139,9.3,'626360',12,.078)
+    m.cyl(0,0,0,.242,.61,'423e3e',12,.148)
+    for i in range(4):
+        a=math.tau*i/4
+        x,z=math.cos(a),math.sin(a)
+        m.box(.46*x,8.94,.46*z,1 if x else .068,.077,1 if z else .068,'475056')
+        m.cyl(.91*x,8.91,.91*z,.139,.31,'5c6061',12)
+        m.cyl(.91*x,8.7,.91*z,.391,.29,'9d9c92',12,.148)
+        m.cyl(.91*x,8.64,.91*z,.363,.071,'fff6d8',12,style=LAMP)

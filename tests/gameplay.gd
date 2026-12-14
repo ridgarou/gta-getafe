@@ -31,13 +31,27 @@ func first_chapter():
 	var starting=game.cash
 	var last_stage=-1
 	var distance=0.
-	for i in 60*83:
+	for i in 60*208:
 		if !j.active:break
 		if j.stage!=last_stage:
 			print("Objective ",j.stage," from ",game.focus2()," to ",j.objective)
 			last_stage=j.stage
-		var axis=drive_controls(j.objective,game.vehicle,j.stage==4,17.) if j.stage>0 else Vector2.ZERO
-		if j.stage==1 and game.focus2().x>6.:axis=drive_controls(Vector2(0,8),game.vehicle,false,14.)
+		var axis=Vector2.ZERO
+		if j.stage>0:
+			var goal=j.objective
+			# Follow the in-game GPS, using only the actual steering and pedals.
+			if j.stage>1 and game.route.size()>1 and goal.distance_to(game.focus2())>17:
+				var best=INF
+				var next_i=1
+				for at in range(1,game.route.size()):
+					var closest=Geometry2D.get_closest_point_to_segment(game.focus2(),game.route[at-1],game.route[at])
+					if closest.distance_to(game.focus2())<best:
+						best=closest.distance_to(game.focus2())
+						next_i=at
+				var to=next_i
+				while to<game.route.size()-1 and game.route[to].distance_to(game.focus2())<9.5:to+=1
+				goal=game.route[to]
+			axis=drive_controls(goal,game.vehicle,j.stage==j.job[5].size()-1 and game.focus2().distance_to(j.objective)<19.,16.)
 		var p=game.focus2()
 		game.simulate(DT,axis,false,false,0.,false)
 		distance+=p.distance_to(game.focus2())
@@ -46,7 +60,7 @@ func first_chapter():
 	print("First drive: %.1f m in %.2fs · %s · story %s · stage %s" % [distance,game.sim_time,game.focus2(),j.story,j.stage])
 	expect(!j.active and j.story==1,"Finish the first mission by steering from the plaza")
 	expect(game.cash>=starting+450,"Credit the first payment")
-	expect(distance>368.,"Drive the route rather than skipping stages")
+	expect(distance>1500.,"Drive the route rather than skipping stages")
 	if game.vehicle:
 		game.vehicle.velocity=Vector2.ZERO
 		game.vehicle.speed=0.
@@ -71,9 +85,9 @@ func test_driving():
 	var nav=game.nav
 	for kind in game.fleet.types:
 		var air=kind in ["plane","heli"]
-		var point=Vector2(292,754)
-		if kind=="boat":point=Vector2(nav.river(-604),-604)
-		var v=_common_vehicle(kind,point)
+		var point=Vector2(844,1747)
+		if kind=="boat":point=nav.docks[0][0]
+		var v=_common_vehicle(kind,point,4.1982 if kind=="boat" else 0.)
 		var y=0.
 		for i in 180:
 			game.driving.step(v,DT,1.,0.,false,false,1. if air else 0.)
@@ -92,7 +106,7 @@ func test_driving():
 		print("Drive ",kind,": ",v.position," top altitude ",snappedf(y,.1))
 		game._exit(true)
 		game.traffic.remove(v)
-	var v=_common_vehicle("buggy",Vector2(-96,747))
+	var v=_common_vehicle("buggy",Vector2(484,1547))
 	var airtime=0.
 	for i in 420:
 		game.driving.step(v,DT,1.,0.,false,false,0.)
@@ -101,7 +115,7 @@ func test_driving():
 	print("Stunt airtime ",airtime)
 	game._exit(true)
 	game.traffic.remove(v)
-	v=_common_vehicle("sport",Vector2(266,761))
+	v=_common_vehicle("sport",Vector2(844,1740))
 	var drift=0.
 	for i in 230:
 		game.driving.step(v,DT,1.,1. if i>110 else 0.,i>=115,false,0.)
@@ -109,14 +123,17 @@ func test_driving():
 	expect(drift>2.65,"Drift with handbrake")
 	game._exit(true)
 	game.traffic.remove(v)
-	for z in nav.data.bridges:
-		v=_common_vehicle("compact",Vector2(1256,z),-PI*.5)
+	for span in nav.bridges:
+		var origin=span[0]
+		var direction=span[1]
+		v=_common_vehicle("compact",origin-direction*100.,atan2(-direction.x,-direction.y))
 		var top=0.
-		for i in 733:
+		for i in 530:
 			game.driving.step(v,DT,1.,0.,false,false,0.)
 			top=maxf(top,v.position.y)
-		print("Bridge ",z," peak ",top," end ",v.position)
-		expect(top>5.9 and v.position.x>=1570 and v.position.y<.2,"Drive across bridge at z="+str(z))
+			if (v.flat()-origin).dot(direction)>99.:break
+		print("Bridge ",origin," peak ",top," end ",v.position)
+		expect(top>5.9 and (v.flat()-origin).dot(direction)>=96. and v.position.y<.2,"Drive across bridge at "+str(origin))
 		game._exit(true)
 		game.traffic.remove(v)
 
@@ -132,7 +149,7 @@ func check_jobs():
 		var stage_count=job[5].size()
 		var wallet=game.cash
 		var spec="sport"
-		var v=_common_vehicle("sport",Vector2(256,714))
+		var v=_common_vehicle("sport",Vector2(925,1623))
 		for k in stage_count:
 			if !j.active or j.stage!=k:
 				expect(false,job[0]+" did not advance to stage "+str(k))
@@ -167,7 +184,7 @@ func check_jobs():
 				v.speed=0.
 				v.height=0.
 				v.position.y=game.nav.ground(p)
-				if action=="air":v.position.y=91.
+				if action=="air":v.position.y=j.current[4]+25.
 			j.step(game,DT)
 			game.update_route()
 		print("Campaign" if campaign else "Activity"," ",job[0]," — ",stage_count," stages")
@@ -184,7 +201,7 @@ func test_encounters():
 	var t=game.traffic
 	var j=game.jobs
 	game.jobs.cancel(game)
-	game.warp(Vector2(50,-5),false)
+	game.warp(game.START,false)
 	game.hero.rotation.y=0.
 	game.camera.set_angle(0.)
 	var a=t._make_ped(game.focus2()+Vector2(0,-1.12))
@@ -217,7 +234,7 @@ func test_encounters():
 	game.health=12.
 	game.invincible=0.
 	game.hurt(20.,"Test")
-	expect(game.health>=99. and game.zone[0]=="alhondiga","Hospital return")
+	expect(game.health>=99. and game.focus2().distance_to(Vector2(-876,-840))<46.,"Hospital return")
 	for item in j.badges:
 		game.hero.set_xz(item[0])
 		game.hero.position.y=game.nav.ground(item[0])
@@ -226,7 +243,7 @@ func test_encounters():
 	var cash=game.cash
 	j.step(game,DT)
 	expect(cash==game.cash,"Cannot collect a cassette twice")
-	game.warp(Vector2(0,0),false)
+	game.warp(game.START,false)
 	game.deliver("sport")
 	expect(game.vehicle and game.vehicle.code=="sport","Garage delivery")
 	game.vehicle.health=58.

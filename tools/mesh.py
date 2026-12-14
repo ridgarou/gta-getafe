@@ -43,7 +43,10 @@ class Buffer:
             self.pts.extend(struct.pack('<9f',*a,*b,*d))
             self.idx.extend(struct.pack('<3i',i,i+2,i+1))
             self.uvs.extend(struct.pack('<6f',*uv))
-        self.nrms.extend(struct.pack('<3f',*n)*l)
+        if isinstance(n[0],(tuple,list)):
+            self.nrms.extend(struct.pack('<%df'%(3*l),*(v for normal in n for v in normal)))
+        else:
+            self.nrms.extend(struct.pack('<3f',*n)*l)
         self.cols.extend(struct.pack('<4f',*rgb(c),style/255)*l)
         self.count+=l
 

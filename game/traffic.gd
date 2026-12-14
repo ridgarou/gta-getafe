@@ -23,7 +23,7 @@ var min_cop_distance:=INF
 var pursuit_time:=0.
 var density:=1
 var local_edges=[]
-var local_blocks=[]
+var walkable=[]
 var previous_area:=Vector2.INF
 var recent_car=null
 var contact_count:=0
@@ -36,10 +36,11 @@ func setup(graph,manager,skins):
 	for s in nav.data.parked:
 		var p=Vector2(s[1],s[2])
 		var car=spawn(s[0],p,s[3],s[4])
-		if s[0]=="sport" and p.distance_to(Vector2(20,1))<.2:car.owned=true
+		if s[0]=="sport" and p.distance_to(nav.sport)<.2:car.owned=true
 
 func spawn(id:String,p:Vector2,yaw:float,color:int=-1):
 	var v=fleet.spawn(self,id,Vector3(p.x,nav.ground(p),p.y),yaw,color)
+	v.align_road(nav)
 	if id=="boat":v.position.y=.046
 	all.append(v)
 	return v
@@ -97,35 +98,35 @@ func _make_ped(p:Vector2,id:int=-1):
 
 func _localize(focus:Vector2):
 	local_edges.clear()
-	local_blocks.clear()
-	for e in nav.data.edges:
+	walkable.clear()
+	for e in nav.near_edges(focus,248.):
 		var a=nav.nodes[int(e[0])]
 		var b=nav.nodes[int(e[1])]
-		if focus.distance_to(a.lerp(b,.5))<248.:local_edges.append(e)
-	for b in nav.data.blocks:
-		if focus.distance_to(Vector2((b[0]+b[2])*.5,(b[1]+b[3])*.5))<215.:local_blocks.append(b)
+		var mid=a.lerp(b,.5)
+		if e[4]!=3 and a.distance_to(b)>5. and mid.distance_to(focus)<218.:local_edges.append(e)
+		if e[4] in [0.,1.,3.] and a.distance_to(b)>12. and mid.distance_to(focus)<153.:walkable.append(e)
 	previous_area=focus
 
 func _walker(focus:Vector2,initial:bool):
-	if local_blocks.is_empty():return false
-	var block=local_blocks[rng.randi_range(0,local_blocks.size()-1)]
-	var margin=11.46
-	var x=block[0]+margin
-	var z=block[1]+margin
-	var r=block[2]-margin
-	var b=block[3]-margin
-	var sidewalk=[Vector2(x,z),Vector2(r,z),Vector2(r,b),Vector2(x,b)]
+	if walkable.is_empty():return false
+	var street=walkable[rng.randi_range(0,walkable.size()-1)]
+	var a=nav.nodes[int(street[0])]
+	var b=nav.nodes[int(street[1])]
+	var d=a.direction_to(b)
+	var offset=d.rotated(PI*.5)*(rng.randf_range(.8,2.88) if street[4]==3 else street[2]+rng.randf_range(.54,1.88))
+	if rng.randf()<.5:offset=-offset
+	var sidewalk=[a+d*2.9+offset,b-d*2.9+offset]
 	if rng.randf()<.5:sidewalk.reverse()
-	var k=rng.randi_range(0,3)
-	var p=sidewalk[k].lerp(sidewalk[(k+1)%4],rng.randf())
+	var p=sidewalk[0].lerp(sidewalk[1],rng.randf())
 	if p.distance_to(focus)>(112. if initial else 131.) or p.distance_to(focus)<(7. if initial else 59.) or not nav.free_site(p,.36):return false
-	var a=_make_ped(p)
-	a.sidewalk=sidewalk
-	a.path_i=(k+1)%4
-	a.goal=sidewalk[a.path_i]
-	var delta=a.goal-p
-	a.rotation.y=atan2(-delta.x,-delta.y)
-	a.wait=rng.randf_range(0.,2.73)
+	if not nav.free_site(sidewalk[1],.32):return false
+	var person=_make_ped(p)
+	person.sidewalk=sidewalk
+	person.path_i=1
+	person.goal=sidewalk[1]
+	var delta=person.goal-p
+	person.rotation.y=atan2(-delta.x,-delta.y)
+	person.wait=rng.randf_range(0.,2.73)
 	return true
 
 func _pick_node(previous:int,current:int)->int:
@@ -133,9 +134,10 @@ func _pick_node(previous:int,current:int)->int:
 	var forward=nav.direction(previous,current)
 	var options=[]
 	for next in candidates:
-		if next!=previous:
-			options.append(next)
-			if forward.dot(nav.direction(current,next))>.94:options.append(next)
+		var e=nav.lanes[Vector2i(current,next)]
+		if next==previous or e[4]==3 or e[5]==1 and int(e[0])!=current:continue
+		options.append(next)
+		if forward.dot(nav.direction(current,next))>.94:options.append(next)
 	return options[rng.randi_range(0,options.size()-1)] if options else previous
 
 func _add_ai(focus:Vector2,police:bool,initial:bool):
@@ -143,7 +145,7 @@ func _add_ai(focus:Vector2,police:bool,initial:bool):
 	var e=local_edges[rng.randi_range(0,local_edges.size()-1)]
 	var a=int(e[0])
 	var b=int(e[1])
-	if rng.randf()<.5:
+	if e[5]!=1 and rng.randf()<.5:
 		a=int(e[1])
 		b=int(e[0])
 	var origin=nav.nodes[a]
@@ -155,6 +157,7 @@ func _add_ai(focus:Vector2,police:bool,initial:bool):
 		if point.distance_squared_to(other.flat())<11*11:return false
 	if not nav.free_site(point,1.34):return false
 	var code="police" if police else CARS[rng.randi_range(0,CARS.size()-1)]
+	if e[2]<3.8 and code in ["truck","bus","ambulance"]:code="compact"
 	var direction=nav.direction(a,b)
 	var v=spawn(code,point,atan2(-direction.x,-direction.y))
 	v.role="patrol" if police else "traffic"
@@ -163,7 +166,7 @@ func _add_ai(focus:Vector2,police:bool,initial:bool):
 	v.next=_pick_node(a,b)
 	v.speed=rng.randf_range(7.8,13.3)
 	v.velocity=direction*v.speed
-	v.throttle=rng.randf_range(10.2,17.4)
+	v.throttle=rng.randf_range(13.4,21.3) if e[4]==2 else rng.randf_range(6.7,12.4)
 	v.display(true)
 	if v.drive_type=="two":
 		v.pilot=Actor.new()
@@ -201,11 +204,13 @@ func refresh(p:Vector2,initial:=false):
 	for i in (156 if initial else 22):
 		if people.size()>=ped_limit:break
 		_walker(p,initial)
-	if initial and p.distance_to(Vector2(20,1))<70 and people.size()<ped_limit+6:
-		for q in [Vector2(12,-5),Vector2(11,-19),Vector2(28,-25),Vector2(38,-6),Vector2(64,5),Vector2(46,8)]:
+	if initial and p.distance_to(nav.sport)<70 and people.size()<ped_limit+6:
+		for q in [Vector2(-94,-57),Vector2(-80,-78),Vector2(-66,-79),Vector2(-71,-51),Vector2(-87,-45),Vector2(-82,-67)]:
+			if not nav.free_site(q,.36):continue
 			var a=_make_ped(q)
-			a.sidewalk=[q+Vector2(0,-9),q+Vector2(3,10)]
+			a.sidewalk=[q+Vector2(3,-6),q+Vector2(-3,4)]
 			a.goal=a.sidewalk[0]
+			a.rotation.y=rng.randf_range(0.,TAU)
 
 func closest(p:Vector2,y:float,max_distance:=3.05):
 	var candidate=null
@@ -266,7 +271,7 @@ func _pedestrians(game,p:Vector2,dt:float):
 		a.set_xz(dest)
 		if dir!=Vector2.ZERO:
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(-dir.x,-dir.y),minf(dt*7.7,1.))
-			if range_sq<4800:a.position.y=nav.ground(dest)
+			if range_sq<4800 or nav.ground_area.has_point(dest):a.position.y=nav.ground(dest)
 		if range_sq<99*99:a.pose(dt,dir.length()*speed)
 		if body==null and range_sq<.59 and game.height<.3:
 			var out=q.direction_to(p)
@@ -303,8 +308,8 @@ func _vehicles(game,p:Vector2,dt:float):
 			var to_node=pos.distance_to(destination)
 			var from_dir=nav.direction(v.previous,v.target)
 			var to_dir=nav.direction(v.target,v.next)
-			if to_node < 22. and from_dir.dot(to_dir)<.95:target_speed=7.6
-			if to_node<4.8 or (destination-pos).dot(from_dir)<0:
+			if to_node < 17. and from_dir.dot(to_dir)<.95:target_speed=minf(target_speed,6.8)
+			if to_node<minf(4.5,maxf(2.1,v.speed*.34)) or (destination-pos).dot(from_dir)<0:
 				v.previous=v.target
 				v.target=v.next
 				v.next=_pick_node(v.previous,v.target)
@@ -352,6 +357,7 @@ func _vehicles(game,p:Vector2,dt:float):
 		else:v.stuck=maxf(0.,v.stuck-dt*.3)
 		v.set_xz(solved)
 		v.position.y=nav.ground(solved)
+		v.align_road(nav)
 		if v.pilot:
 			v.pilot.position=v.position+v.transform.basis.z*.129
 			v.pilot.rotation.y=v.rotation.y

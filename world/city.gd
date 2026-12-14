@@ -3,7 +3,15 @@ extends Node3D
 const URBAN = preload("res://world/city.gdshader")
 const SKY_SHADER = preload("res://world/sky.gdshader")
 const SIGN_FONT = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+const SURFACES = ["asphalt_02","rectangular_paving","red_bricks_04","red_brick_03",
+	"grey_plaster_02","clay_roof_tiles","concrete_tile_facade","brick_pavement",
+	"grass_ground","aerial_grass_rock","concrete_pavement_02","concrete_pavers_02",
+	"asphalt_02_n","red_bricks_04_n","rectangular_paving_n","bark"]
 var city_material = ShaderMaterial.new()
+var reflection:Texture2D
+var tiles:Texture2DArray
+var foliage=ShaderMaterial.new()
+var cloth=ShaderMaterial.new()
 var sky_mat = ShaderMaterial.new()
 var sun = DirectionalLight3D.new()
 var env = Environment.new()
@@ -12,7 +20,17 @@ var tier := 1
 var night := 0.0
 var light_color := Color.WHITE
 var clocks := []
-var static_roots := []
+# Static chunks are indexed once. Keep only the meshes near the player resident.
+var city_file: FileAccess
+var props_file: FileAccess
+var props := {}
+var chunks := []
+var grid := {}
+var active := {}
+var pending := []
+var placed_lights := {}
+var streamed_from := Vector2.INF
+var drawing := true
 var streetlights := []
 var roofs := []
 var visible_tiles := {}
@@ -20,6 +38,20 @@ var street_nodes := {}
 var last_cell := Vector2i(-200,-200)
 var update_cell := true
 var flight_band := 0
+
+func _array(paths:Array,ext:=".jpg")->Texture2DArray:
+	var sheets:Array[Image]=[]
+	for name0 in paths:
+		var texture=load("res://assets/materials/"+name0+ext)
+		var im=texture.get_image()
+		if im.is_compressed():im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		if not im.has_mipmaps():im.generate_mipmaps()
+		sheets.append(im)
+	var result=Texture2DArray.new()
+	var status=result.create_from_images(sheets)
+	assert(status==OK,"Invalid city material layers")
+	return result
 
 func setup(metadata: Dictionary):
 	data = metadata
@@ -50,12 +82,30 @@ func setup(metadata: Dictionary):
 	env.fog_density = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.025
-	env.adjustment_saturation = 1.034
+	env.adjustment_saturation = .974
 	e.environment = env
 	add_child(e)
 	update_sun(17.25,0)
+	drawing=DisplayServer.get_name()!="headless"
+	if not drawing:return
+	tiles=_array(SURFACES)
+	city_material.set_shader_parameter("surface_maps",tiles)
+	reflection=load("res://assets/materials/urban_street_04.hdr")
+	city_material.set_shader_parameter("environment_image",reflection)
+	cloth.shader=preload("res://world/people.gdshader")
+	cloth.set_shader_parameter("environment_image",reflection)
 	_load_geometry("res://world/city.k13", false)
-	_load_placements(_load_geometry("res://world/props.k13",true))
+	props=_load_geometry("res://world/props.k13",true)
+	foliage.shader=preload("res://world/foliage.gdshader")
+	foliage.set_shader_parameter("bark_tex",load("res://assets/materials/bark.jpg"))
+	foliage.set_shader_parameter("crowns",_array(["crown0","crown1","crown2","crown3"],".png"))
+	# Catalogue order: four street trees, palm, two lanterns, pine, cypress, bush.
+	for k in [0,1,2,3,4,7,8,9]:props[k].surface_set_material(0,foliage)
+	_load_placements()
+	for item in data.lights:
+		var cell=Vector2i(floori(item[0]/75.),floori(item[1]/75.))
+		if !placed_lights.has(cell):placed_lights[cell]=[]
+		placed_lights[cell].append(item)
 	for label in data.labels:
 		var cell = Vector2i(floori(label[0]/110.0),floori(label[2]/110.0))
 		if !street_nodes.has(cell): street_nodes[cell] = []
@@ -78,82 +128,140 @@ func quality(value: int):
 	update_cell = true
 
 func _draw_distance():
-	# Only extend large meshes and tree canopies in flight. Small props can
-	# stay local even when a plane can see across several neighbourhoods.
 	var airborne = flight_band/5.
-	var multiplier = [.68,1.,1.4][tier]
 	sun.directional_shadow_max_distance = [60,108,165][tier]+airborne*230.
-	for item in static_roots:
-		var node = item[0]
-		var distance = item[1]
-		if distance < 2000:
-			var extra = 0.
-			if distance>400:extra = [410.,780.,1060.][tier]
-			elif distance>=250:extra = [147.,250.,320.][tier]
-			elif distance>=180:extra = [70.,110.,165.][tier]
-			node.visibility_range_end = distance * multiplier + airborne*extra
-			node.visibility_range_end_margin = 13.0
-		else:
-			node.visibility_range_end = 0
+	update_cell=true
+
+func _mesh(buf:PackedByteArray)->ArrayMesh:
+	var cursor=0
+	var arr=[]
+	arr.resize(Mesh.ARRAY_MAX)
+	for a in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_INDEX]:
+		arr[a]=buf.decode_var(cursor,false)
+		cursor+=buf.decode_var_size(cursor,false)
+	assert(cursor==buf.size())
+	if arr[Mesh.ARRAY_VERTEX].is_empty():return null
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
+	mesh.surface_set_material(0,city_material)
+	return mesh
+
+func _index_chunk(point:Vector2,reach:float,key:int,offset:int,length:int,raw:int,shadow:bool):
+	var cell=Vector2i((point/192.).floor())
+	if !grid.has(cell):grid[cell]=[]
+	grid[cell].append(chunks.size())
+	chunks.append([point,reach,key,offset,length,raw,shadow])
+
+func _signed(n:int)->int:
+	return n-4294967296 if n>2147483647 else n
 
 func _load_geometry(path: String, is_library: bool) -> Dictionary:
-	var f = FileAccess.open(path,FileAccess.READ)
-	assert(f != null, path)
-	var magic = f.get_buffer(4).get_string_from_ascii()
-	assert(magic == "K13M")
-	var _tile = f.get_32()
-	var count = f.get_32()
-	var library = {}
+	var f=FileAccess.open(path,FileAccess.READ)
+	assert(f!=null,path)
+	var magic=f.get_buffer(4).get_string_from_ascii()
+	assert(magic=="K13M")
+	var tile=f.get_32()
+	var count=f.get_32()
+	var library={}
+	if !is_library:city_file=f
 	for i in count:
-		var key = f.get_32()
-		var _z = f.get_32()
-		var level = f.get_32()
-		var raw_size = f.get_32()
-		var length = f.get_32()
-		var buf = f.get_buffer(length).decompress(raw_size,FileAccess.COMPRESSION_DEFLATE)
-		var cursor = 0
-		var arr = []
-		arr.resize(Mesh.ARRAY_MAX)
-		for a in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_INDEX]:
-			arr[a] = buf.decode_var(cursor,false)
-			cursor += buf.decode_var_size(cursor,false)
-		assert(cursor == raw_size)
-		if arr[Mesh.ARRAY_VERTEX].is_empty(): continue
-		var mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
-		mesh.surface_set_material(0,city_material)
+		var x=_signed(f.get_32())
+		var z=_signed(f.get_32())
+		var level=f.get_32()
+		var raw_size=f.get_32()
+		var length=f.get_32()
 		if is_library:
-			library[key+100*level] = mesh
+			var surface=_mesh(f.get_buffer(length).decompress(raw_size,FileAccess.COMPRESSION_DEFLATE))
+			if surface:
+				if drawing and path.ends_with("people.k13"):surface.surface_set_material(0,cloth)
+				library[x+100*level]=surface
 		else:
-			var item := MeshInstance3D.new()
-			item.mesh = mesh
-			if level >= 2:item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(item)
-			static_roots.append([item,[535.,185.,98.,3800.][level]])
+			if raw_size>40:
+				var pos=Vector2(x+.5,z+.5)*tile
+				_index_chunk(pos,[538.,176.,91.,1950.][level],-1,f.get_position(),length,raw_size,level<2)
+			f.seek(f.get_position()+length)
 	return library
 
-func _load_placements(library: Dictionary):
-	var f = FileAccess.open("res://world/placements.k13",FileAccess.READ)
-	var magic = f.get_buffer(4).get_string_from_ascii()
-	assert(magic == "K13P")
-	var count = f.get_32()
+func _load_placements():
+	var f=FileAccess.open("res://world/placements.k13",FileAccess.READ)
+	props_file=f
+	var magic=f.get_buffer(4).get_string_from_ascii()
+	assert(magic=="K13P")
+	var count=f.get_32()
 	for i in count:
-		var index = f.get_32()
-		var _x = f.get_32()
-		var _z = f.get_32()
-		var dist = f.get_32()
-		var _type = f.get_32()
-		var length = f.get_32()
-		var floats = f.get_buffer(length*4).to_float32_array()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = library[index]
-		mm.instance_count = int(length/12.0)
-		mm.buffer = floats
-		var obj = MultiMeshInstance3D.new()
-		obj.multimesh = mm
-		add_child(obj)
-		static_roots.append([obj,float(dist)])
+		var index=f.get_32()
+		var x=_signed(f.get_32())
+		var z=_signed(f.get_32())
+		var dist=f.get_32()
+		var _type=f.get_32()
+		var length=f.get_32()
+		var tile=124 if dist<200 else 180
+		var point=Vector2(x+.5,z+.5)*tile
+		_index_chunk(point,float(dist),index,f.get_position(),length*4,0,true)
+		f.seek(f.get_position()+length*4)
+
+func _instantiate(id:int):
+	var entry=chunks[id]
+	var item:GeometryInstance3D
+	if entry[2]<0:
+		city_file.seek(entry[3])
+		var node=MeshInstance3D.new()
+		node.mesh=_mesh(city_file.get_buffer(entry[4]).decompress(entry[5],FileAccess.COMPRESSION_DEFLATE))
+		item=node
+	else:
+		props_file.seek(entry[3])
+		var mm=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=props[entry[2]]
+		mm.instance_count=int(entry[4]/48.)
+		mm.buffer=props_file.get_buffer(entry[4]).to_float32_array()
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=mm
+		item=node
+	if not entry[6]:item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(item)
+	active[id]=item
+
+func _reach(d:float)->float:
+	var extra=0.
+	if d>=1900:return 2200.
+	if d>400:extra=[395.,765.,1060.][tier]
+	elif d>=250:extra=[132.,213.,319.][tier]
+	elif d>=160:extra=84.
+	return d*[.68,1.,1.26][tier]+flight_band*.2*extra
+
+func _stream(where:Vector2,instant:bool):
+	streamed_from=where
+	pending.clear()
+	var cell=Vector2i((where/192.).floor())
+	var radius=ceili((_reach(538.)+206.)/192.)
+	for j in range(cell.x-radius,cell.x+radius+1):
+		for k in range(cell.y-radius,cell.y+radius+1):
+			for id in grid.get(Vector2i(j,k),[]):
+				var v=chunks[id]
+				var d=where.distance_to(v[0])
+				var reach=_reach(v[1])
+				if d>reach+158.:continue
+				if !active.has(id):
+					if instant or d<reach+67.:_instantiate(id)
+					else:pending.append(id)
+				if active.has(id):
+					active[id].visibility_range_end=reach
+					active[id].visibility_range_end_margin=12.
+	for id in active.keys():
+		var v=chunks[id]
+		if where.distance_to(v[0])>_reach(v[1])+241.:
+			active[id].queue_free()
+			active.erase(id)
+
+func _process(_dt:float):
+	if pending.is_empty():return
+	var start=Time.get_ticks_usec()
+	while pending and Time.get_ticks_usec()-start<1800:
+		var id=pending.pop_back()
+		_instantiate(id)
+		active[id].visibility_range_end=_reach(chunks[id][1])
+		active[id].visibility_range_end_margin=12.
 
 func _sign(v: Array) -> Label3D:
 	var text := Label3D.new()
@@ -171,12 +279,16 @@ func _sign(v: Array) -> Label3D:
 	return text
 
 func update_detail(p: Vector3):
+	if not drawing:return
 	var flight = smoothstep(13.,103.,p.y)
 	env.fog_depth_end = [302.,453.,640.][tier] + [357.,726.,980.][tier]*flight
 	var band = ceili(flight*5.)
 	if band!=flight_band:
 		flight_band=band
 		_draw_distance()
+	var here=Vector2(p.x,p.z)
+	var distance=here.distance_to(streamed_from)
+	if distance>42. or update_cell:_stream(here,distance>174.)
 	var cell = Vector2i(floori(p.x/110.),floori(p.z/110.))
 	if cell != last_cell or update_cell:
 		last_cell = cell
@@ -196,16 +308,19 @@ func update_detail(p: Vector3):
 					group.add_child(_sign(v))
 				visible_tiles[key] = group
 	for l in streetlights:l.visible = false
-	if night<.22 or tier==0 or p.y>33.:return
+	if night<.22 or tier==0 or p.y>97.:return
 	var available = []
-	for v in data.lights:
-		var d = (v[0]-p.x)**2+(v[1]-p.z)**2
-		if d<3600:available.append([d,v])
+	var key=Vector2i((here/75.).floor())
+	for x in range(key.x-1,key.x+2):
+		for z in range(key.y-1,key.y+2):
+			for v in placed_lights.get(Vector2i(x,z),[]):
+				var d = (v[0]-p.x)**2+(v[1]-p.z)**2
+				if d<3600 and absf(p.y-v[2])<31.:available.append([d,v])
 	available.sort_custom(func(a,b):return a[0]<b[0])
 	for i in mini(9,available.size()):
 		var spot = streetlights[i]
 		var v = available[i][1]
-		spot.position = Vector3(v[0],5.21,v[1])
+		spot.position = Vector3(v[0],v[2]+5.21,v[1])
 		spot.visible = true
 		spot.light_energy = night*1.37
 
@@ -219,9 +334,9 @@ func update_sun(hour: float,time: float,wetness:=0.0):
 	sun.look_at_from_position(dir*60.0,Vector3.ZERO,Vector3.UP)
 	light_color = Color("fff3dc").lerp(Color("ffb278"),evening*.86).lerp(Color("8badff"),night)
 	sun.light_color = light_color
-	sun.light_energy = lerpf(.684,.316,night)*(1.-wetness*.68)
-	env.ambient_light_color = Color("becdee").lerp(Color("829de7"),night)
-	env.ambient_light_energy = lerpf(.586,.451,night)+wetness*.12
+	sun.light_energy = lerpf(.468,.286,night)*(1.-wetness*.68)
+	env.ambient_light_color = Color("d5e0ed").lerp(Color("829de7"),night)
+	env.ambient_light_energy = lerpf(.593,.451,night)+wetness*.12
 	env.fog_light_color = Color("a6c4df").lerp(Color("edd3bf"),evening*.78).lerp(Color("313768"),night)
 	env.fog_light_energy = .964
 	sky_mat.set_shader_parameter("sun_dir",dir)
@@ -231,6 +346,7 @@ func update_sun(hour: float,time: float,wetness:=0.0):
 	sky_mat.set_shader_parameter("rain",wetness)
 	city_material.set_shader_parameter("clock",time)
 	city_material.set_shader_parameter("night",night)
+	if drawing:cloth.set_shader_parameter("night",night)
 	city_material.set_shader_parameter("wetness",wetness)
 	for c in clocks.duplicate():
 		if is_instance_valid(c):c.text = "%02d:%02d" % [floori(hour),floori(fmod(hour,1.)*60)]

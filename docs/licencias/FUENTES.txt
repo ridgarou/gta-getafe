@@ -1,0 +1,75 @@
+GETAFE · KILÓMETRO 13
+Cartografía, datos transformados y materiales
+
+Callejero, edificios, vegetación, curso del Manzanares y límites
+© OpenStreetMap contributors. Base de datos bajo Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+La descarga de Madrid procede de Geofabrik, edición del 12 de diciembre de 2026.
+https://download.geofabrik.de/europe/spain/madrid.html
+
+El extracto transformado, las instrucciones para reconstruirlo y los cambios
+aplicados a la red están disponibles en formato abierto, sin coste, bajo la
+ODbL 1.0. El archivo ODbL-1.0.txt contiene sus condiciones.
+https://github.com/ridgarou/gta-getafe/tree/main/tools/data
+https://github.com/ridgarou/gta-getafe/blob/main/docs/GETAFE.md
+https://github.com/ridgarou/gta-getafe/blob/main/world/city.json
+La licencia de estos datos se refiere a la base de datos geográfica y a sus
+derivaciones. Los recursos de terceros conservan sus licencias respectivas.
+
+Relieve y referencias aéreas
+Obra derivada de MDT05, servicio WCS consultado en 2026. CC BY 4.0 ign.es
+Obra derivada de PNOA, ortofotos de máxima actualidad consultadas en 2026.
+CC BY 4.0 scne.es. Instituto Geográfico Nacional y productores del PNOA.
+https://www.ign.es/
+https://www.scne.es/
+https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
+https://creativecommons.org/licenses/by/4.0/
+El relieve del Cerro de los Ángeles se ha reproyectado, suavizado y adaptado
+al juego. Las fotografías aéreas se han consultado como referencia visual.
+
+Volúmenes urbanos complementarios
+Dirección General del Catastro, INSPIRE Buildings, Getafe, agosto de 2026.
+https://www.catastro.hacienda.gob.es/webinspire/index.html
+https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf
+El juego utiliza volúmenes ficticios agrupados, redimensionados y simplificados.
+Se excluyen los datos originales de inmuebles, titulares y referencias catastrales.
+La ambientación es una obra de ficción sin validez administrativa ni registral.
+La Dirección General del Catastro no es responsable del producto.
+
+Materiales y entorno de reflejos
+Poly Haven, CC0 1.0. https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Los mapas de normales locales acaban en _n. El recurso tree_small_02 aporta
+la textura de corteza bark.jpg. La vegetación y las mallas se generan en el
+proyecto. Las fotografías documentales de los lugares no se empaquetan.
+
+Rob Tuytel
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/grey_plaster_02
+https://polyhaven.com/a/red_brick_03
+https://polyhaven.com/a/red_bricks_04
+
+Charlotte Baglioni
+https://polyhaven.com/a/brick_pavement
+https://polyhaven.com/a/concrete_pavement_02
+https://polyhaven.com/a/concrete_tile_facade
+https://polyhaven.com/a/grass_ground
+
+Amal Kumar
+https://polyhaven.com/a/clay_roof_tiles
+https://polyhaven.com/a/concrete_pavers_02
+
+Dimitrios Savva
+https://polyhaven.com/a/rectangular_paving
+
+Rico Cilliers
+https://polyhaven.com/a/tree_small_02
+
+Andreas Mischok
+https://polyhaven.com/a/urban_street_04
+
+Motor, fuentes y otras bibliotecas
+Godot Engine, Barlow Condensed y Outfit. Véanse Godot-LICENSE.txt,
+Godot-COPYRIGHT.txt, Barlow-OFL.txt y Outfit-OFL.txt en esta carpeta.

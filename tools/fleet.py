@@ -1,19 +1,12 @@
-"""Original low-poly road, air and river vehicles. Forward is local -Z."""
+"""Original road, air and river vehicles. Forward is local -Z."""
 import json
 from pathlib import Path
 from mesh import *
 
 ROOT=Path(__file__).resolve().parents[1]/'world'
-BODY,WINDOW,CHROME,HEAD,TAIL,BLUE,AMBER,MARK=range(32,40)
-INK='151c27'
-DARK='27313d'
-RUBBER='161b22'
-SILVER='bfcad1'
-GLINT='e5eef0'
-REDLIGHT='f82c39'
-GLASSBLUE='274153'
-M='ffffff'
-VIOLET='514488'
+from finishes import *
+from bodywork import Car, wheel
+from surface import tube, oval, surface, grid, rangef, blend, spline
 ROAD_INFO={
     # name, category, length, width, max m/s, acceleration, brake, turn, mass, list price
     'sport':('Furia GT','Asfalto',4.49,1.98,68,16.9,26,2.4,1.34,6800),
@@ -53,20 +46,8 @@ class Fleet(Model):
     def panel(self,x,y,z,w,h,d,c,style=0):
         self.box(x,y-h*.5,z,w,h,d,c,style,bottom=True)
     def pipe(self,p,q,r,c,style=0,steps=6,rt=None):
-        axis=unit(sub(q,p))
-        right=unit(cross(axis,(0,1,0) if abs(axis[1])<.9 else (0,0,1)))
-        up=unit(cross(axis,right))
-        if rt is None:rt=r
-        ring=rings(steps,0)
-        def vertex(a,t,radius):
-            u,v=ring[t]
-            return tuple(a[i]+radius*(right[i]*u+up[i]*v) for i in range(3))
-        for i in range(steps):
-            j=(i+1)%steps
-            a,b,u,v=vertex(p,i,r),vertex(p,j,r),vertex(q,i,rt),vertex(q,j,rt)
-            self.quad(a,b,v,u,c,style)
-            self.tri(p,b,a,c,style,n=tuple(-t for t in axis))
-            self.tri(q,u,v,c,style,n=axis)
+        if math.dist(p,q)<.00001:return
+        tube(self,[p,q],[r,r if rt is None else rt],c,style,max(steps,7),True)
 
     def loft(self,stations,col=M,style=BODY,bevel=.22):
         # z, lower height, upper height, half-width at base and at shoulder
@@ -125,93 +106,7 @@ class Fleet(Model):
                     self.pipe((x*s*.88,r,z),((x+.08)*s,r,z),r*1.14,INK,0,14)
 
     def auto(self,key,l,w):
-        sport=key in ('sport','coupe')
-        short=key=='compact'
-        pickup=key=='pickup'
-        high=key in ('suv','pickup')
-        h=.81 if sport else 1.19 if high else .973
-        y=.196 if sport else .33 if high else .236
-        r=.371 if sport else .434 if high else .34
-        front=-l*.63
-        back=l*.62
-        self.wheels(w-.042,front,back,r,.267 if sport or high else .213)
-        self.loft([(-l,y+.025,h-.133,w*.87,w*.86),(-l*.875,y,h-.05,w*.97,w*.99),
-            (front,y,h+.051,w,w),(-l*.34,y,h+.059,w,w*.96),
-            (.23,y,h+.072,w*.96,w*.965),(back,y,h+.146,w*1.01,w*1.01),
-            (l*.885,y,h+.105,w*.999,w*.989),(l,y+.04,h+.018,w*.915,w*.926)])
-        self.panel(0,y+.024,0,w*1.77,.164,l*1.95,INK)
-        self.panel(0,y+.107,-l+.032,w*1.84,.21,.18,INK)
-        self.panel(0,y+.056,-l+.015,w*1.92,.064,.24,DARK)
-        for t in range(4):
-            self.panel(0,y+.021+.051*t,-l-.061,w*.88,.013,.024,'393f45')
-        self.panel(0,h-.204,-l-.018,w*.32,.073,.06,INK)
-        self.panel(0,h-.157,-l-.042,w*.17,.037,.057,SILVER,CHROME)
-        if sport:
-            self.lights(.611*w,h-.223,-l-.028,.438,.104)
-            self.lights(.611*w,h-.121,-l+.051,.448,.04)
-        else:self.lights(.581*w,h-.28,-l-.025,w*.463,.146)
-        self.panel(0,y+.123,l-.038,w*1.87,.29,.221,INK)
-        self.panel(0,h-.197,l+.004,w*1.82,.322,.098,DARK)
-        self.lights(.60*w,h-.18,l+.059,.5*w,.105,True)
-        self.plate(l+.092,h-.389 if sport else h-.458)
-        for s in (-1,1):
-            for i in range(3 if sport else 1):
-                self.panel((.43+.164*i)*w*s,h-.211,l+.11,.026,.13,.021,'ff7160',TAIL)
-            self.pipe((.68*w*s,y+.069,l-.11),(.68*w*s,y+.069,l+.141),.082,SILVER,CHROME,10)
-            self.pipe((.68*w*s,y+.069,l+.14),(.68*w*s,y+.069,l+.147),.056,INK,0,10)
-            self.panel(.97*w*s,y+.036,0,.138,.133,l*.86,INK)
-            self.panel(.991*w*s,y+.149,0,.072,.097,l*.88,M,BODY)
-            self.panel(w*.987*s,h-.073,0,.039,.037,l*1.06,INK)
-            for i in [-1,1] if not sport else [1]:
-                k=i*l*.303
-                self.panel(w*.988*s,h-.214,k,.045,.054,.21,'494653',CHROME)
-            for z in (front,back):
-                for i in range(8):
-                    a,b=i*math.pi/8,(i+1)*math.pi/8
-                    q=r*1.125
-                    self.pipe((s*(w+.025),r+math.sin(a)*q,z+math.cos(a)*q),
-                              (s*(w+.025),r+math.sin(b)*q,z+math.cos(b)*q),.032,INK if high else M,0 if high else BODY,4)
-        top=1.279 if sport else 1.87 if high else 1.519 if short else 1.48
-        ff=-l*(.45 if sport or short else .413)
-        bb=l*(.25 if pickup else .879 if short or high else .726)
-        t1=-l*(.138 if sport else .184)
-        t2=l*(.19 if pickup else .665 if short or high else .281 if sport else .407)
-        self.cabin(ff,bb,t1,t2,h+.012,h+.112,top,w*.89,w*.758,0 if pickup else 1)
-        for s in (-1,1):
-            self.pipe((s*w*.86,h+.099,ff+.22),(s*(w+.073),h+.146,ff+.157),.039,INK)
-            self.panel((w+.115)*s,h+.167,ff+.155,.209,.118,.185,M,BODY)
-            self.panel((w+.115)*s,h+.167,ff+.254,.17,.073,.021,'829db1',WINDOW)
-        if pickup:
-            self.panel(0,h+.153,l*.609,w*1.59,.091,l*.62,DARK)
-            for s in [-1,1]:self.panel(s*w*.83,h+.211,l*.606,.164,.17,l*.65,M,BODY)
-        if key=='sport':
-            self.panel(0,h+.12,l*.815,1.56,.087,.33,INK)
-            for s in (-1,1):
-                self.panel(s*.645,h+.242,l*.878,.065,.253,.251,DARK)
-                self.panel(s*.918,h+.383,l*.887,.044,.243,.39,M,BODY)
-                self.panel(s*.623,h-.112,-l*.757,.21,.058,.466,INK)
-                self.pane([(s*w*1.013,y+.21,.331),(s*w*1.016,h-.105,.712),
-                    (s*w*1.022,h-.153,.964),(s*w*1.009,y+.22,.77)],INK,0)
-            self.panel(0,h+.362,l*.895,1.85,.074,.322,DARK)
-            self.panel(0,h+.403,l*.93,1.82,.048,.077,M,BODY)
-            for i in range(4):
-                t=i*.186
-                self.panel(0,top-.035-t*.386,l*.321+t,w*1.47,.045,.101,INK)
-        if key=='suv':
-            for s in (-1,1):self.panel(s*w*.607,top+.142,.48,.074,.112,2.44,DARK)
-        if key=='taxi':
-            self.panel(0,top+.213,.11,.68,.202,.298,'fae79b',HEAD)
-            for s in (-1,1):
-                self.pane([(s*w*1.013,.32,-.35),(s*w*1.013,.98,.15),(s*w*1.013,.98,.421),
-                    (s*w*1.013,.32,-.067)],'d94237',0)
-            self.spec['sign']=[0,top+.22,.27,'TAXI',.45,'192937']
-        if key=='police':
-            self.bar(top+.152,.11,1.39)
-            for s in (-1,1):
-                self.panel(s*w*1.01,.70,.02,.046,.289,l*.95,'2857a1')
-                for i in range(7):
-                    self.panel(s*w*1.039,.589,-.78+i*.252,.033,.125,.129,'def962')
-            self.spec['sign']=[0,h-.128,l+.126,'POLICÍA',.558,'f0ff95']
+        Car(self,key,l,w)
 
     def heavy(self,key,l,w):
         bus=key=='bus'
@@ -394,20 +289,6 @@ class Fleet(Model):
             self.detail(2)
             self.panel(0,0,0,.06,2.151,.113,'262c39')
             self.panel(0,0,0,.06,.113,2.151,'262c39')
-    def wheel(self,bike):
-        self.pipe((-.49,0,0),(.49,0,0),1,RUBBER,0,18)
-        for s in (-1,1):
-            self.pipe((.49*s,0,0),(.524*s,0,0),.96,'232731',0,18)
-            self.pipe((.524*s,0,0),(.523*s+.048*s,0,0),.755,SILVER,CHROME,18)
-            self.pipe((.575*s,0,0),(.583*s,0,0),.674,INK,0,18)
-            self.pipe((.581*s,0,0),(.617*s,0,0),.245,SILVER,CHROME,10)
-            self.pipe((.619*s,0,0),(.623*s,0,0),.179,INK,0,9)
-            spokes=10 if bike else 5
-            for j in range(spokes):
-                a=j*math.tau/spokes
-                self.pipe((.59*s,.201*math.sin(a),.201*math.cos(a)),
-                          (.58*s,.728*math.sin(a+.23),.728*math.cos(a+.23)),
-                          .044 if bike else .099,'b3bfc9',CHROME,4,.034 if bike else .081)
     def build(self):
         for i,(key,data) in enumerate(ROAD_INFO.items()):
             self.spec=dict(zip(('name','category','length','width','max','accel','brake','turn','mass','price'),data))
@@ -425,7 +306,7 @@ class Fleet(Model):
             else:self.aircraft(key=='plane')
         for i in range(2):
             self.focus(42+i,0)
-            self.wheel(i==1)
+            wheel(self,i==1)
         self.serialize(ROOT/'fleet.k13')
         with open(ROOT/'fleet.json','w',encoding='utf-8') as f:json.dump(self.types,f,ensure_ascii=False,indent=2)
 

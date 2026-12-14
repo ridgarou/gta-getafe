@@ -20,6 +20,12 @@ Con F en el mapa viajas a pie al lugar marcado. Se conserva el vehículo
 en el lugar donde lo dejaste durante esa sesión. Las persecuciones y
 las pruebas cronometradas en marcha impiden el viaje rápido.
 
+EXCURSIÓN AL CERRO
+Con M elige Cerro de los Ángeles en el listado de zonas. Marca el destino
+para seguir la carretera de subida o viaja con F. Recorre la explanada
+desde la basílica hasta el monumento antiguo y busca el casete del Cerro.
+La ermita está junto al convento. Prueba P para sacar una foto.
+
 VEHÍCULOS
 Acércate y pulsa F. Si hay alguien al volante, tomar el vehículo puede
 atraer a las patrullas. Detente antes de bajar. Con G puedes solicitar
@@ -66,7 +72,10 @@ se recuperan en su etapa actual. Las contrarrelojes vuelven a la salida.
 
 Si el juego va lento, selecciona Calidad ligera, 30 FPS y Tráfico bajo en
 Ajustes. Esta versión preliminar se distribuye sin firma digital.
-El mapa y los accesos de la base son ficticios. Consulta las licencias
-de Godot y de las tipografías en la carpeta Licencias.
+El mapa adapta datos geográficos para jugar. La base aérea es ficticia.
+© OpenStreetMap contributors, ODbL 1.0. openstreetmap.org/copyright
+Obra derivada de MDT05 y PNOA, consulta 2026. CC BY 4.0 ign.es y scne.es
+Volúmenes adaptados de la Dirección General del Catastro.
+Créditos, materiales y licencias en la carpeta Licencias.
 
 https://github.com/ridgarou/gta-getafe

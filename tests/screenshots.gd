@@ -63,9 +63,9 @@ func start():
 		game.msg_time=0.
 		await snap(view)
 	game.set_state("play")
-	game.warp(Vector2(.1,-205),true)
-	game.vehicle.rotation.y=0.
-	game.camera.set_angle(0.)
+	game.warp(Vector2(35,-234),true)
+	game.vehicle.rotation.y=-.656
+	game.camera.set_angle(-.656)
 	game.camera.tilt=.246
 	game.sim_time=32.
 	game.card_time=0.
@@ -88,12 +88,12 @@ func start():
 	game.traffic.clear_search()
 	game.hour=16.3
 	game.jobs.start(8,game)
-	prepare("plane",Vector2(206,789),0.)
+	prepare("plane",Vector2(786,1589),0.)
 	game.jobs.stage=1
 	game.jobs._select(game)
 	game.update_route()
 	await snap("pista")
-	game.vehicle.position=Vector3(206,103,278)
+	game.vehicle.position=Vector3(-42,103,221)
 	game.vehicle.height=103.
 	game.vehicle.speed=55.
 	game.camera.tilt=.456
@@ -104,15 +104,15 @@ func start():
 	game.update_route()
 	await snap("vuelo")
 	game.jobs.start(7,game)
-	prepare("boat",Vector2(game.nav.river(-604)+17,-604),PI)
+	prepare("boat",Vector2(6262.83,-2505.1),4.1982)
 	game.jobs.stage=1
 	game.jobs._select(game)
 	game.update_route()
 	await snap("rio")
 	game.jobs.cancel(game)
-	prepare("moto",Vector2(-661,649),0)
+	prepare("moto",Vector2(-1755.16,1101.36),-1.06)
 	await snap("moto")
-	prepare("heli",Vector2(81,445),0.)
+	prepare("heli",Vector2(661,1245),0.)
 	await snap("heli")
 	game.sfx.shutdown()
 	await create_timer(.14).timeout

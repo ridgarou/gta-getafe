@@ -33,8 +33,15 @@ func start():
 		else:expect(nav.in_water(v.flat()),"Boat out of water "+str(v.flat()))
 	expect(all_kinds.size()==20,"Missing parked models "+str(all_kinds))
 	print("Models found: ",all_kinds)
-	for j in nav.nodes.size():
-		expect(nav.star.get_id_path(0,j).size()>0,"Disconnected road "+str(j))
+	var seen={0:true}
+	var stack=[0]
+	while stack:
+		var j=stack.pop_back()
+		for to in nav.star.get_point_connections(j):
+			if !seen.has(to):
+				seen[to]=true
+				stack.append(to)
+	for j in nav.nodes.size():expect(seen.has(j),"Disconnected road "+str(j))
 	for e in nav.data.edges:
 		var a=nav.nodes[int(e[0])]
 		var b=nav.nodes[int(e[1])]
@@ -69,9 +76,13 @@ func start():
 					if v.code==st[4] and v.role=="park":
 						nearest=minf(nearest,v.flat().distance_to(p))
 				expect(nearest<28,"Missing target "+st[4]+" by "+str(p)+" in "+stage_data[0]+" (nearest "+str(nearest)+")")
-	for x in nav.data.bridges:
-		var p=Vector2(nav.river(x),x)
+	for br in nav.data.bridges:
+		var p=nav.vec(br)
 		expect(nav.ground(p)>5.49,"Bridge clearance "+str(p))
+	for initial in [game.START,game.nav.sport]:
+		expect(nav.free_site(initial,1.08),"Initial position blocked")
+	for pair in nav.data.stations+nav.data.garages:
+		expect(nav.free_site(nav.vec(pair),.41),"Blocked transport or workshop "+str(pair))
 	print("WORLD ",checks," checks, ",failures," failures")
 	game.queue_free()
 	await process_frame

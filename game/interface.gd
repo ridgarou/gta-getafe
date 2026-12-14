@@ -278,11 +278,11 @@ func _credits():
 	header("CRÉDITOS","Getafe · Kilómetro 13    /    Edición 0.1.0")
 	panel(54,154,1332,536,PANEL)
 	txt("KILÓMETRO 13",88,245,80,PAPER,SPEED)
-	paragraph("Un juego de mundo abierto y conducción en una interpretación libre y compacta de Getafe. Los personajes, la historia, los vehículos y el trazado son ficticios.",91,300,768,23,LIGHT,med,9)
-	txt("IMAGEN Y SONIDO",92,451,21,MINT,display)
-	paragraph("Modelos geométricos, animación y música originales. Radio 13 presenta Pulso, Sur y Nube.",92,488,732,21,PAPER)
-	txt("TECNOLOGÍA",92,588,21,MINT,display)
-	paragraph("Godot Engine 4.7.2  ·  Licencia MIT. Tipografías Barlow Condensed y Outfit bajo la licencia SIL OFL. Licencias incluidas con el juego.",92,625,757,18,LIGHT)
+	paragraph("Mundo abierto ambientado en Getafe. Los personajes, la historia, los vehículos y el aeroclub son ficticios.",91,289,782,22,LIGHT,med,7)
+	txt("CARTOGRAFÍA",92,383,21,MINT,display)
+	paragraph("© OpenStreetMap contributors  ·  ODbL 1.0\nopenstreetmap.org/copyright\nVolúmenes adaptados de la Dirección General del Catastro, 2026.\nObra derivada de MDT05 y PNOA, consulta 2026 · CC BY 4.0 ign.es y scne.es.",92,410,806,17,PAPER)
+	txt("IMAGEN, SONIDO Y TECNOLOGÍA",92,542,21,MINT,display)
+	paragraph("Modelos propios y música original de Radio 13. Materiales CC0 de Poly Haven. Godot Engine 4.7.2 bajo licencia MIT. Barlow Condensed y Outfit bajo licencia SIL OFL. Créditos y licencias en la carpeta del juego.",92,578,796,18,LIGHT)
 	slash(943,246,326,258,HONEY,43)
 	txt("13",1105,464,248,INK,SPEED,1)
 	txt("GETAFE   /   MADRID",1102,553,22,PAPER,display,1)
@@ -359,13 +359,18 @@ func _travel():
 	fit(area[1].to_upper(),x,278,67,683,PAPER,SPEED)
 	txt("VISITADO" if g.visited.has(area[0]) else "POR DESCUBRIR",x,331,21,HONEY,display)
 	var target=Vector2(area[2],area[3])
-	for e in g.nav.data.edges:
-		var a=g.nav.nodes[int(e[0])]
-		var b=g.nav.nodes[int(e[1])]
-		line(Vector2(925,499)+a*.116,Vector2(925,499)+b*.116,Color("487085"),1.54)
-	dot(Vector2(925,499)+g.focus2()*.116,6,MINT)
-	dot(Vector2(925,499)+target*.116,13,INK)
-	dot(Vector2(925,499)+target*.116,8,HONEY)
+	var chart_origin=Vector2(673,349)
+	var factor=.0392
+	var half=Vector2(g.nav.bounds.size.x*.5,g.nav.bounds.size.y)*Vector2(factor,.036)
+	for j in 2:
+		draw_texture_rect(Chart.PAGES[j],Rect2(chart_origin+Vector2(half.x*j,0),half),false)
+	var here=chart_origin+(g.focus2()-g.nav.bounds.position)*Vector2(factor,.036)
+	var there=chart_origin+(target-g.nav.bounds.position)*Vector2(factor,.036)
+	line(here,there,ink(HONEY,.66),2.)
+	dot(here,8,INK)
+	dot(here,5,MINT)
+	dot(there,11,INK)
+	dot(there,7,HONEY)
 	txt("Viajar sin coste   /   INTRO",x,685,22,HONEY,BLOCK)
 	button(1185,742,198,48,"Volver","back",null,"exit")
 
@@ -453,8 +458,8 @@ func _map():
 	draw_rect(Chart.FULL.grow(3.),Color("7896a0a9"),false,1.5)
 	panel(53,144,337,593,PANEL)
 	txt(["ZONAS","TALLERES","TRANSPORTE","CASETES"][map_filter],74,182,21,MINT,display)
-	txt("%02d"%[g.nav.data.areas.size()],363,182,20,LIGHT,BLOCK,2)
 	var map_rows=_map_rows()
+	txt("%02d"%[map_rows.size()],363,182,20,LIGHT,BLOCK,2)
 	var n=map_rows.size()
 	cur_list_count=n
 	scroll=clampi(scroll,0,maxi(0,n-9))

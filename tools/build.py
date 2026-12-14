@@ -10,14 +10,16 @@ import shutil
 import struct
 import subprocess
 import zipfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "windows"
 EXE = OUT / "GetafeK13.exe"
 VERSION = re.search(r'config/version="([\d.]+)"', (ROOT / 'project.godot').read_text('utf-8'))[1]
 ARCHIVE = f"GetafeK13-{VERSION}-Windows-x64.zip"
-TESTS = ["world_check", "gameplay", "save"]
+TESTS = ["world_check", "cerro", "gameplay", "save"]
 LICENSES = [ROOT / "docs" / "licencias" / f"Godot-{name}.txt" for name in ("LICENSE", "COPYRIGHT")]
+LICENSES += [ROOT / "docs" / "licencias" / name for name in ("ODbL-1.0.txt", "FUENTES.txt")]
 LICENSES += [ROOT / "assets" / "fonts" / f"{family}-OFL.txt" for family in ("Barlow", "Outfit")]
 
 
@@ -104,7 +106,12 @@ def main() -> None:
             command(exe, "--headless", "--script", f"res://tests/{test}.gd", log=test, success="0 failures")
         if args.test_only:
             return
-        command(exe, "--headless", "--export-release", "Windows Desktop", str(EXE), log="export")
+        # A failed export must never silently package a previous version.
+        with tempfile.TemporaryDirectory(dir=OUT) as work:
+            fresh = Path(work) / EXE.name
+            command(exe, "--headless", "--export-release", "Windows Desktop", str(fresh), log="export")
+            check_windows(fresh)
+            fresh.replace(EXE)
     package(args.out.resolve())
 
 

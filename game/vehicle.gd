@@ -19,6 +19,7 @@ var steer := 0.0
 var throttle := 0.0
 var spin := 0.0
 var pitch := 0.0
+var slope := Vector2.ZERO
 var roll := 0.0
 var height := 0.0
 var health := 100.0
@@ -115,7 +116,7 @@ func display(active:bool):
 	blob=fleet.add_shadow(self,spec.width*1.42,spec.length*1.17)
 	blob.visible=code!="boat"
 	for v in spec.wheels:
-		var wheel=_part(43 if drive_type=="two" else 42,model,fleet.fixed)
+		var wheel=_part(43 if drive_type=="two" else 42,model,finish)
 		wheel.scale=Vector3(v[4],v[3],v[3])
 		wheel.position=Vector3(v[0],v[1],v[2])
 		wheel.visibility_range_end=91
@@ -135,6 +136,14 @@ func repaint(id:int):
 	paint=clampi(id,0,fleet.PALETTE.size()-1)
 	if finish:finish.set_shader_parameter("paint",Color(fleet.PALETTE[paint]))
 
+func align_road(nav):
+	var p=flat()
+	slope=Vector2.ZERO
+	if height>.25 or drive_type in ["air","boat"] or not nav.ground_area.has_point(p):return
+	var f=forward()
+	slope.x=nav.grade(p,f,maxf(1.,spec.length*.61))
+	slope.y=nav.grade(p,Vector2(-f.y,f.x),maxf(.75,spec.width*.79))
+
 func animate(dt:float,night:float):
 	if !model:return
 	lights=lamp_override==1 or (lamp_override==0 and night>.26)
@@ -143,8 +152,10 @@ func animate(dt:float,night:float):
 	finish.set_shader_parameter("brake",1. if brake else 0.)
 	finish.set_shader_parameter("beacon",1. if emergency else 0.)
 	finish.set_shader_parameter("wear",1.0-health/100.)
-	model.rotation.x=pitch
-	model.rotation.z=roll
+	model.rotation.x=pitch+slope.x
+	model.rotation.z=roll+slope.y
+	blob.rotation.x=slope.x
+	blob.rotation.z=slope.y
 	blob.visible=height<1.5 and code!="boat"
 	if blob.visible:blob.position.y=.027-height
 	if rotor:

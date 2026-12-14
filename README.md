@@ -22,13 +22,18 @@ El juego es para una persona y funciona sin conexión. Requiere una GPU con sopo
 | ![Álex junto al deportivo en el Centro](docs/capturas/inicio.png) | ![Vista de Getafe desde la avioneta](docs/capturas/vuelo.png) |
 | **Centro** · El punto de salida de Radio 13 | **Base aérea** · Pista de vuelo y aeroclub |
 
-- **32 zonas conectadas** con unos 93 km de vías en el mapa de juego, cuatro puentes sobre el Manzanares, polígonos, talleres, estaciones y una base aérea ficticia.
+| | |
+| --- | --- |
+| ![Basílica desde la explanada](docs/capturas/cerro.png) | ![Vista aérea del Cerro de los Ángeles](docs/capturas/pinar.png) |
+| **Cerro de los Ángeles** · Monumento y basílica | **Carretera al Cerro** · Pinar, ermita y convento |
+
+- **32 zonas conectadas** mediante unos 893 km de juego entre calles, calzadas, caminos y vías de servicio. Incluye Perales del Río, El Bercial, Sector III, Getafe Norte, los polígonos, el Cerro de los Ángeles, tres puentes sobre el Manzanares y una base aérea ficticia.
 - **20 modelos conducibles** que incluyen bici, moto, turismos, deportivo, todoterreno, furgoneta, camión, autobús, vehículos de emergencias, carretilla elevadora, buggy, lancha, helicóptero y avioneta.
 - **11 capítulos, 9 actividades y 32 casetes**. Hay pruebas de velocidad, reparto, taxi, autobús, urgencias, derrapes y circuitos por aire y agua. Los casetes se recogen al pasar cerca por tierra.
 - Tráfico, peatones, robos de vehículos, golpes sin sangre, pintura, persecuciones con cinco niveles de alerta, detenciones y recuperación en el hospital.
 - Ciclo de día y noche, lluvia con cambios de agarre, tres emisoras con música original, vestuario, garaje, taller, cámaras en primera y tercera persona y modo foto.
 
-La ciudad es una interpretación compacta y estilizada hecha para jugar. Las calles, las distancias, los interiores y los accesos del aeroclub son ficticios. El proyecto es independiente y tiene su propia historia, personajes, arte y música. Esta primera versión cubre una selección de mecánicas del género. Los edificios y los trenes de las estaciones son en su mayoría decorado.
+La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se basan en datos geográficos reales. El acceso al Cerro sigue el relieve del IGN. Se han adaptado anchos, alturas, cruces, recorridos y fachadas. El aeroclub tiene una distribución inventada. El proyecto es independiente y tiene su propia historia, personajes, arte y música. Esta primera versión cubre una selección de mecánicas del género. Los edificios se exploran por fuera. Las estaciones ofrecen viaje rápido.
 
 ## Controles
 
@@ -60,12 +65,14 @@ python tools/build.py
 
 El segundo comando hace la importación, ejecuta las pruebas, exporta un ejecutable con el paquete de datos incrustado y comprueba el contenido del ZIP y su suma SHA-256. Los resultados se escriben en `dist/`. Con `--godot` se puede indicar la ruta del editor.
 
-La lógica está en `game/`. Los generadores opcionales `tools/city.py`, `tools/fleet.py` y `tools/people.py` reconstruyen los modelos de `world/` con Python. `tools/sound.py` requiere además NumPy, SciPy y FFmpeg para volver a sintetizar la música y los efectos.
+La lógica está en `game/`. Consulta las [fuentes y las instrucciones de reconstrucción](docs/GETAFE.md#datos-y-reconstrucción). Los generadores opcionales `tools/city.py`, `tools/fleet.py` y `tools/people.py` reconstruyen los modelos de `world/` con Python. `tools/sound.py` requiere además NumPy, SciPy y FFmpeg para volver a sintetizar la música y los efectos.
 
-Las pruebas de `tests/` validan el mapa, el movimiento, los vehículos, el guardado y las misiones. El primer capítulo se ejecuta con acelerador y dirección simulados. Las pruebas de objetivos posteriores usan llegadas controladas. Las capturas se obtienen del motor mediante `godot --script res://tests/screenshots.gd -- ruta_de_salida`.
+Las pruebas de `tests/` validan el mapa, el movimiento, los vehículos, el guardado y las misiones. El primer capítulo se ejecuta con acelerador y dirección simulados. Hay una prueba de subida al Cerro y paseo por la explanada. Las pruebas de objetivos posteriores usan llegadas controladas. Las capturas se obtienen del motor mediante `godot --script res://tests/screenshots.gd -- ruta_de_salida`.
 
 ## Créditos
 
 - [Godot Engine](https://godotengine.org/license/) y sus dependencias. Se incluyen [licencia MIT](docs/licencias/Godot-LICENSE.txt) y [avisos de terceros](docs/licencias/Godot-COPYRIGHT.txt).
 - Las familias [Barlow Condensed](assets/fonts/Barlow-OFL.txt) y [Outfit](assets/fonts/Outfit-OFL.txt) se distribuyen bajo SIL Open Font License.
-- [Referencias municipales para los topónimos](docs/GETAFE.md#referencias). Las mallas, el trazado de juego, los personajes y los efectos se generan con las herramientas del proyecto.
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [Datos derivados](tools/data/getafe.json.gz) bajo [ODbL 1.0](docs/licencias/ODbL-1.0.txt).
+- Obra derivada de MDT05 y PNOA, consulta 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [ign.es](https://www.ign.es/) y [scne.es](https://www.scne.es/). Volúmenes adaptados de la Dirección General del Catastro.
+- Materiales CC0 de [Poly Haven](https://polyhaven.com/). [Fuentes y créditos completos](docs/licencias/FUENTES.txt) y [referencias de Getafe](docs/GETAFE.md#referencias).

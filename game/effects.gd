@@ -162,7 +162,7 @@ func step(game,dt:float):
 		hoop.visible=fly or kind=="gate" or kind=="river" or kind=="alarm"
 		if hoop.visible:
 			var r=38. if fly else 12.2 if kind=="river" else 7.45
-			hoop.position.y=game.jobs.current[4]+25. if fly else -.2
+			hoop.position.y=game.jobs.current[4]+25.-marker.position.y if fly else -.2
 			hoop.scale=Vector3(r,r*.85,r)
 			hoop.rotation.y=atan2(p.x-towards.x,p.y-towards.y)
 			hoop.rotation.x=PI*.5

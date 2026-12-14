@@ -15,7 +15,7 @@ const Effects=preload("res://game/effects.gd")
 const Interface=preload("res://game/interface.gd")
 const OUTFITS=["Kilómetro 13","Turquesa","Granate","Nocturna"]
 const WEATHER=["Despejado","Lluvia","Variable"]
-const START=Vector2(19.6,3.81)
+const START=Vector2(-75.91,-60.4)
 const NONE=Vector2.INF
 
 var city
@@ -35,7 +35,7 @@ var time:=0.
 var sim_time:=0.
 var total_time:=0.
 var distance_total:=0.
-var hour:=17.05
+var hour:=9.21
 var weather:=0
 var wetness:=0.
 var detail:=1
@@ -128,15 +128,13 @@ func _ready():
 	hero=Actor.new()
 	add_child(hero)
 	hero.setup(skins,fleet,0)
-	hero.position=Vector3(START.x,.144,START.y)
-	hero.rotation.y=.57
+	hero.position=Vector3(START.x,nav.ground(START),START.y)
+	hero.rotation.y=-1.42
 	zone=nav.area(START)
 	driving=Driving.new(nav)
 	traffic=Traffic.new()
 	add_child(traffic)
 	traffic.setup(nav,fleet,skins)
-	for v in traffic.all:
-		if v.owned:v.rotation.y=1.591
 	jobs=Missions.new()
 	jobs.setup(nav)
 	effects=Effects.new()
@@ -208,11 +206,9 @@ func start_game(resume:=false):
 		return
 	playing=true
 	fresh_start=!resume
-	for v in traffic.all:
-		if v.owned:v.rotation.y=1.96
 	hero.visible=true
-	hero.rotation.y=-.26
-	camera.set_angle(-.284)
+	hero.rotation.y=1.16
+	camera.set_angle(.63)
 	visited=["centro"]
 	if resume and saved:
 		_restore(saved)
@@ -367,7 +363,7 @@ func revive(arrested:bool):
 	if vehicle:_exit(true)
 	health=100.
 	stamina=100.
-	var p=Vector2(-106,-70) if arrested else Vector2(-420,124)
+	var p=Vector2(-249,-476) if arrested else Vector2(-876,-840)
 	warp(p,false)
 	big_banner("MÉDICO" if !arrested else "COMISARÍA","Recuperación" if !arrested else "Detención","−"+str(penalty)+" €")
 	sfx.play("error")
@@ -414,13 +410,8 @@ func update_route():
 	route=PackedVector2Array()
 	route_length=0.
 	if destination!=NONE:
-		if vehicle and vehicle.drive_type=="boat" and absf(destination.x-nav.river(destination.y))<45:
-			route.append(p)
-			var steps=ceili(absf(p.y-destination.y)/24.)
-			for i in range(1,steps):
-				var z=lerpf(p.y,destination.y,float(i)/steps)
-				route.append(Vector2(nav.river(z),z))
-			route.append(destination)
+		if vehicle and vehicle.drive_type=="boat" and destination.distance_to(nav.river_point(destination))<45:
+			route=nav.river_path(p,destination)
 		else:route=nav.path(p,destination,vehicle!=null and vehicle.drive_type in ["air","boat"])
 		route_length=nav.route_length(route)
 	route_tick=.53
@@ -486,8 +477,10 @@ func _exit(force:bool)->bool:
 	for offset in [side,-side,-v.forward(),v.forward()]:
 		var radius=(v.spec.width*.5+.89 if absf(offset.dot(side))>.5 else v.spec.length*.5+.82)
 		var dest=origin+offset*radius
-		if v.code=="boat" and absf(origin.x-nav.river(origin.y))>15.:
-			dest.x=nav.river(origin.y)+signf(origin.x-nav.river(origin.y))*35.25
+		if v.code=="boat":
+			var water_center=nav.river_point(origin)
+			if origin.distance_to(water_center)>nav.bank*.54:
+				dest=water_center+water_center.direction_to(origin)*(nav.bank+2.42)
 		if v.drive_type=="air" and nav.roof_at(dest)>2. and nav.ground(dest)<2. and !force:continue
 		if dest.distance_to(nav.resolve(dest,.364,nav.ground(dest),true))<.037:
 			point=dest
@@ -525,13 +518,15 @@ func warp(p:Vector2,keep_vehicle:bool):
 	var yaw:=0.
 	if keep_vehicle and vehicle:
 		if vehicle.code=="boat":
-			to=Vector2(nav.river(p.y),p.y)
+			to=nav.river_point(p)
+			var heading=nav.tangent(to)
+			yaw=atan2(-heading.x,-heading.y)
 		else:
 			to=q.p+nav.lane(q.a,q.b)
 			var dir=nav.direction(q.a,q.b)
 			yaw=atan2(-dir.x,-dir.y)
 		if vehicle.drive_type=="air":
-			to=Vector2(206,789) if vehicle.code=="plane" else Vector2(81,445)
+			to=Vector2(786,1589) if vehicle.code=="plane" else Vector2(661,1245)
 			yaw=0.
 		vehicle.velocity=Vector2.ZERO
 		vehicle.speed=0.
@@ -576,7 +571,14 @@ func travel(p:Vector2,name_text:String):
 		return
 	var street_point=nav.near_street(p)
 	var to=street_point.p+nav.lane(street_point.a,street_point.b).normalized()*(street_point.width+2.)
-	if nav.free_site(p,.51) and p.distance_to(street_point.p)<68:to=p
+	if nav.free_site(p,.51) and (p.distance_to(street_point.p)<68 or nav.airfield.has_point(p) or nav.on_pier(p)):to=p
+	for v in traffic.all:
+		if v.flat().distance_to(p)>3.:continue
+		var goal=p+v.forward().rotated(PI*.5)*(v.spec.width*.5+1.02)
+		if v.code=="boat":
+			goal=nav.river_point(p)+nav.river_point(p).direction_to(p)*14.25
+		if nav.free_site(goal,.42):to=goal
+		break
 	warp(to,false)
 	hour=fposmod(hour+.44,24.)
 	set_state("play")
@@ -595,7 +597,7 @@ func charge(cost:int)->bool:
 func deliver(code:String):
 	var spec=fleet.types[code]
 	if spec.category in ["Agua","Aire"]:
-		var goal=Vector2(206,789) if code=="plane" else Vector2(81,445) if code=="heli" else Vector2(nav.river(-604)+20,-604)
+		var goal=Vector2(786,1589) if code=="plane" else Vector2(661,1245) if code=="heli" else nav.docks[0][0]+nav.docks[0][1]*11.28
 		for v in traffic.all:
 			if v.code==code and v.flat().distance_to(goal)<12:
 				goal=v.flat()

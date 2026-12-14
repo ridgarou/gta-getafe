@@ -4,10 +4,10 @@ from mesh import *
 
 # jacket, shirt, trousers, trainers, hair, skin
 OUTFITS=[
-    ('ffac24','fbf1db','263445','f25836','241b2a','bd714f'),
-    ('19877e','fff9e7','283653','76ebd1','241b2a','bd714f'),
-    ('b43445','141926','283038','fff7de','241b2a','bd714f'),
-    ('222936','b5f25a','4f5353','cff970','241b2a','bd714f'),
+    ('f1a024','fbf1db','273a50','d34128','382829','c07c5f'),
+    ('19877e','fff9e7','283653','76ebd1','382829','c07c5f'),
+    ('b43445','141926','283038','fff7de','382829','c07c5f'),
+    ('222936','b5f25a','4f5353','cff970','382829','c07c5f'),
     ('eb7350','f8efe2','384561','df7865','45352f','d6956a'),
     ('348bbe','f8eee3','334253','eedfc6','261e25','87513e'),
     ('f5e1c2','222936','879599','eef0dd','9b5b3e','dda17c'),
@@ -22,137 +22,301 @@ OUTFITS=[
     ('1e3c66','d0d6df','212d44','0d111d','52362c','ba7f58'),
 ]
 
-class People(Fleet):
-    def profile(self,c,rows,n=10):
-        prev=None
-        for y,rx,rz,z in rows:
-            row=[(a*rx,y,z+b*rz) for a,b in rings(n,math.pi/n)]
-            if prev:
-                for i in range(n):
-                    j=(i+1)%n
-                    self.quad(prev[j],prev[i],row[i],row[j],c)
-            else:
-                for i in range(1,n-1):self.tri(row[0],row[i],row[i+1],c,n=(0,-1,0))
-            prev=row
-        for i in range(1,n-1):self.tri(row[0],row[i+1],row[i],c,n=(0,1,0))
 
-    def ell(self,x,y,z,rx,ry,rz,c,n=8):
-        ring=rings(n,0)
-        points=[]
-        for i in range(1,5):
-            angle=i*math.pi/5
-            points.append([(x+a*rx*math.sin(angle),y-ry*math.cos(angle),z+b*rz*math.sin(angle)) for a,b in ring])
-        for i in range(n):
-            j=(i+1)%n
-            self.tri((x,y-ry,z),points[0][i],points[0][j],c)
-            for k in range(3):self.quad(points[k][j],points[k][i],points[k+1][i],points[k+1][j],c)
-            self.tri((x,y+ry,z),points[-1][j],points[-1][i],c)
+from surface import *
+import random
+
+SKIN, HAIR, CLOTH, DENIM, EYES, GLASS, GOLD, SOLE, KNIT, SEAM=range(51,61)
+CREAM='f1eee0'
+YELLOW='e8b34f'
+ZIP='312e38'
+RED='c63424'
+
+
+class People(Fleet):
+    def profile(self,c,rows,n=16,material=CLOTH,wrinkle=0.,power=.96,deform=None):
+        layers=(len(rows)-1)*(3 if self.hero else 1)
+        n=n if self.hero else max(9,n*2//3)
+        def contour(t,v):
+            y,rx,rz,z=spline(rows,v*(len(rows)-1))
+            if self.level in (3,4):
+                rx*=.844 if self.f else .91
+                rz*=.88 if self.f else .947
+            a=t*TAU
+            r=1.+wrinkle*(.53*math.sin(5.2*a+y*66.)+.24*math.cos(10*a-y*39.)+.33*math.sin(7*a+.82*y))
+            x=signed(math.sin(a),power)*rx*r
+            p=z+signed(math.cos(a),power)*rz*r
+            return deform(x,y,p,a,v) if deform else (x,y,p)
+        points=[[contour(i/n,j/layers) for i in range(n)] for j in range(layers+1)]
+        grid(self,points,c,material,closed=True)
+        for i in range(1,n-1):
+            self.tri(points[0][0],points[0][i+1],points[0][i],c,material,n=(0,-1,0))
+            self.tri(points[-1][0],points[-1][i],points[-1][i+1],c,material,n=(0,1,0))
+
+    def ell(self,x,y,z,rx,ry,rz,c,mat=SKIN,style=.95,tilt=0.,div=14):
+        steps=div if self.hero else max(7,div*2//3)
+        oval(self,(x,y,z),(rx,ry,rz),c,mat,steps,max(5,steps//2+1),style,tilt)
+
+    def thread(self,path,r,c,mat=SEAM,n=5):
+        tube(self,path,r,c,mat,n)
+
+    def head_model(self):
+        hero,f=self.hero,self.f
+        skin,hair=self.skin,self.hair
+        s_tint=tint(skin,.91)
+        def face(x,y,z,a,v):
+            # Eye sockets above the cheek plane, rounded jaw and temples.
+            if z<-.02:
+                rx=abs(x)
+                z+=.009*math.exp(-((y-.163)/.015)**2-((rx-.043)/.029)**2)
+                z-=.007*math.exp(-((y-.128)/.018)**2-((rx-.057)/.024)**2)
+                z-=.006*math.exp(-((y-.094)/.017)**2-(rx/.036)**2)
+            return x,y,z
+        self.profile(skin,[(.044,.023,.032,-.052),(.05,.037,.048,-.043),(.074,.067,.067,-.024),
+                            (.105,.08,.08,-.009),(.134,.088,.091,0.),(.163,.088,.095,.0015),
+                            (.184,.09,.097,-.001),(.219,.093,.1,.004),(.259,.08,.083,.012),
+                            (.278,.051,.056,.011),(.286,.017,.024,.021)],28,SKIN,0,.926,face)
+        self.profile(skin,[(.114,.012,.007,-.092),(.12,.016,.012,-.099),(.128,.013,.013,-.106),
+                          (.151,.009,.009,-.098),(.176,.007,.008,-.092)],10,SKIN)
+        for s in (-1,1):
+            self.ell(.014*s,.12,-.102,.008,.006,.008,s_tint,SKIN,div=9)
+            self.ell(.011*s,.116,-.11,.005,.002,.003,tint(skin,.48),SKIN,div=8)
+            self.ell(.087*s,.134,.003,.014,.026,.016,skin,SKIN,tilt=-.25*s)
+            self.ell(.094*s,.135,-.006,.007,.017,.008,s_tint,SKIN,div=8)
+            if hero or f:
+                self.ell(.091*s,.111,-.002,.007,.007,.006,YELLOW,GOLD,div=8)
+                if hero:
+                    path=[(s*(.093+math.sin(t)*.011),.095+math.cos(t)*.017,-.004) for t in rangef(16,0,TAU)]
+                    self.thread(path,.0018,'d49432',GOLD)
+            # Eyelid and brow curves follow the individual head profile.
+            self.ell(.038*s,.157,-.0845,.022,.008,.006,'f0dfc7',EYES,tilt=.049*s,div=12)
+            self.ell(.037*s,.157,-.0902,.0079,.008,.0029,'443631',EYES,div=10)
+            self.ell(.037*s,.158,-.0933,.0049,.0051,.0011,'231d21',EYES,div=8)
+            self.ell(.035*s,.16,-.0943,.00179,.0018,.0012,CREAM,EYES,div=7)
+            self.thread([(.014*s,.154,-.091),(.026*s,.163,-.092),(.04*s,.166,-.092),
+                         (.055*s,.163,-.085),(.063*s,.159,-.075)],.0026,tint(hair,.66),HAIR)
+            self.thread([(.014*s,.18,-.099),(.029*s,.182,-.097),(.043*s,.185,-.092),
+                         (.053*s,.184,-.088),(.069*s,.18,-.073)],
+                         [.003,.0043,.004,.0033,.0012],hair,HAIR,5)
+        lips='923f39' if f else tint(skin,.74)
+        self.ell(0,.093,-.098,.023,.0052,.0048,lips,SKIN,div=12)
+        self.ell(0,.088,-.097,.0189,.0042,.0042,tint(lips,1.26),SKIN,div=12)
+        self.thread([(-.023,.095,-.098),(-.013,.092,-.102),(0,.091,-.103),(.014,.092,-.102),(.023,.096,-.098)],.00129,'582826',SKIN)
+        if hero:
+            for s in (-1,1):
+                def lens(u,v):
+                    x=s*(.045+signed(math.cos(TAU*u),.65)*v*.043)
+                    y=.16+signed(math.sin(TAU*u),.73)*v*.03+(x*s-.044)*.081
+                    return (x,y,-.119+x*x*2.83+.01*v**2)
+                surface(self,lens,30,[.01,.31,.67,1.],'394248',GLASS,(0,0,-1),True)
+                self.thread([lens(t,1.) for t in rangef(28)],.0037,INK,HAIR,7)
+                self.thread([lens(0,1.),(.098*s,.171,-.051),(.097*s,.157,.018)],.0039,YELLOW,GOLD)
+                self.ell(s*.084,.169,-.094,.0058,.0026,.004,YELLOW,GOLD,div=7)
+            self.thread([(-.015,.169,-.113),(0,.17,-.109),(.015,.169,-.113)],.0028,YELLOW,GOLD)
+        self.haircut()
+
+    def haircut(self):
+        f,hair,i=self.f,self.hair,self.i
+        if not self.f and not self.cop and i%3==1:
+            self.ell(0,.064,-.037,.069,.037,.058,hair,HAIR,.97,0.,16)
+            for s in [-1,1]:
+                path=[(.079*s,.136,-.01),(.073*s,.099,-.023),(.06*s,.075,-.048),(.043*s,.063,-.077)]
+                self.thread(path,[.007,.014,.021,.022],hair,HAIR)
+        # Hair cap follows a receding hairline. Vertex normals are continuous.
+        def cap(t,v):
+            a=TAU*t
+            limit=1.87+.82*math.cos(a)+.045*math.sin(a*7+i)
+            angle=lerp(.013,limit,v)
+            r=math.sin(angle)
+            return (.105*r*math.sin(a),.18+.128*math.cos(angle),.011+.121*r*math.cos(a))
+        surface(self,cap,33 if self.hero else 15,14 if self.hero else 7,hair,HAIR,
+                 lambda p:sub(p,(0,.18,.011)),True)
+        if self.hero:
+            self.ell(.001,.268,.096,.076,.056,.063,'c74726',CLOTH)
+            self.ell(0,.304,.101,.087,.078,.084,hair,HAIR,div=20)
+            for j in range(15):
+                a=j*TAU/15
+                x=.061*math.cos(a)
+                z=.062*math.sin(a)
+                self.thread([(.66*x,.246,.096+.77*z),(x,.278,.1+z),(x,.317,.103+z),
+                             (.78*x,.346,.105+.8*z),(.33*x,.371,.097+.36*z)],
+                             [.015,.027,.029,.026,.014],tint(hair,1.07+.165*math.sin(j)),HAIR,9)
+            for j in range(28):
+                f=j/28
+                path=[cap(f,v) for v in rangef(10,.12,.981)]
+                self.thread(path,.0017,tint(hair,1.13+.137*math.sin(j*.52)),HAIR,4)
+            self.thread([(-.08,.199,-.06),(-.059,.234,-.082),(-.023,.25,-.086),
+                         (.028,.267,-.075),(.045,.274,-.055)],
+                         [.014,.023,.027,.021,.014],tint(hair,1.13),HAIR,8)
+            self.thread([(-.076,.221,-.067),(-.085,.193,-.061),(-.089,.152,-.047),
+                         (-.081,.127,-.043),(-.078,.12,-.049)],
+                         [.011,.0081,.0061,.003,.0013],tint(hair,1.21),HAIR)
+        elif self.cop or i%4==0:
+            self.ell(0,.259,.004,.11,.056,.126,self.a,CLOTH,.73)
+            self.ell(0,.225,-.09,.106,.011,.078,self.a,CLOTH,.67)
+            if self.cop:self.ell(0,.263,-.119,.022,.019,.004,YELLOW,GOLD)
+        elif f:
+            self.ell(0,.117,.086,.117,.158,.074,hair,HAIR)
+            for side in (-1,1):
+                self.thread([(.06*side,.244,.045),(.089*side,.188,.021),(.096*side,.108,.031),
+                             (.104*side,.044,.023),(.118*side,.003,.034)],
+                             [.033,.031,.042,.037,.021],tint(hair,1.084),HAIR,8)
+        elif i%2:
+            for j in range(4):self.ell(-.057+j*.033,.247,-.021,.052,.059,.089,hair,HAIR,tilt=-.39,div=10)
+
+
+    def torso_model(self):
+        a,b,d=self.a,self.shirt_color,self.d
+        self.profile(d,[(-.084,.138,.093,.017),(-.052,.172,.12,.021),(.018,.179,.122,.009),
+                        (.092,.161,.101,0.)],16,DENIM,.021,.897)
+        self.profile('362c2a',[(.028,.171,.104,.017),(.054,.169,.103,.015)],18,SOLE,0,.92)
+        self.ell(.0,.049,-.098,.031,.018,.009,'b69b76',GOLD,.53,div=9)
+        self.detail(1)
+        w=.168 if self.f else .186
+        rows=[(.071,.169,.128,.004),(.102,.18,.124,.006),(.13,.19,.139,.002),(.172,.181,.131,.006),
+              (.239,w,.124,.002),(.288,w+.004,.132,.002),(.376,w+.036,.157,-.012),
+              (.429,.199 if self.f else .221,.144,-.009),(.464,.194,.127,-.004),(.493,.154,.108,0),
+              (.517,.097,.083,0.),(.532,.084,.071,.008)]
+        self.profile(a,rows,22,CLOTH,.021,.879)
+        self.profile(INK if self.hero else tint(a,.78),[(.035,.186,.139,.002),(.086,.192,.141,.005),
+                      (.105,.186,.134,.009)],20,KNIT)
+        self.profile(self.skin,[(.487,.073,.071,-.004),(.54,.061,.063,-.004),
+                     (.597,.057,.058,-.003),(.656,.064,.067,-.02)],16,SKIN)
+        if self.hero or self.cop or self.i%3==0:
+            # Fitted central shirt and a rounded fold on either side of the zip.
+            def shirt(u,t):
+                y,r,rz,z=spline(rows,t*(len(rows)-1))
+                x=u*(.048+.036*math.sin(PI*t))
+                return (x,y,z-rz*math.sqrt(1.-(x/r)**2)-.011-.009*(1.-t)**4)
+            surface(self,shirt,rangef(7,-1,1),24,b,KNIT,(0,0,-1))
+            for s in [-1,1]:
+                path=[shirt(s,t) for t in rangef(29)]
+                self.thread(path,.0092,INK,KNIT,7)
+                self.thread([(x+.002*s,y,z-.007) for x,y,z in path],.0024,'b0a495',GOLD)
+                self.thread([(x+.014*s,y,z+.004) for x,y,z in path],.0068,tint(a,.918),CLOTH)
+                self.thread([(.093*s,.14,-.121),(.132*s,.195,-.096),(.166*s,.229,-.055)],
+                            .005,tint(a,.48),CLOTH)
+                if self.hero:
+                    self.thread([(.106*s,.462,-.119),(.122*s,.374,-.159),(.137*s,.315,-.119)],
+                                [.0036,.0032,.0042],CREAM,KNIT)
+                    self.ell(.136*s,.312,-.124,.0054,.013,.0057,YELLOW,GOLD,div=8)
+                    self.thread([(.082*s,.504,-.068),(.114*s,.487,-.093),(.159*s,.459,-.092),
+                                 (.212*s,.428,-.076)],.009,INK,KNIT)
+            self.thread([(-.061,.506,-.086),(0,.477,-.119),(.061,.506,-.086)],.007,CREAM,KNIT)
+        else:
+            self.profile(tint(a,.728),[(.51,.115,.096,0),(.535,.097,.094,-.004)],14,KNIT)
+        if self.cop:
+            self.panel(-.106,.394,-.142,.081,.039,.037,'e4c867',GOLD)
+        if self.hero:
+            self.hero_number()
+            self.profile(INK,[(.485,.137,.107,.015),(.517,.155,.14,.045),(.546,.124,.113,.054),
+                             (.557,.094,.084,.045)],22,KNIT,.02)
+            self.thread([(-.112,.511,.11),(-.08,.479,.146),(0,.453,.174),(.078,.48,.142),(.112,.512,.113)],
+                         [.022,.033,.036,.031,.023],tint(a,.79),CLOTH,9)
+            # Piping on the shoulders and lower hem.
+            for s in (-1,1):
+                self.thread([(.061*s,.497,.103),(.103*s,.433,.121),(.149*s,.407,.111),
+                             (.197*s,.382,.078)],.0075,CREAM,KNIT)
+                self.thread([(.17*s,.145,.041),(.172*s,.182,.047),(.167*s,.213,.047)],.0037,INK,KNIT)
 
     def hero_number(self):
-        y=.285
-        z=.144
-        c='fff0cc'
-        self.panel(0,y,z,.249,.183,.017,'243244')
-        self.panel(0,y+.092,z,.251,.015,.022,'db4c34')
-        self.panel(-.056,y,z+.014,.029,.145,.013,c)
-        self.panel(-.076,y+.054,z+.014,.048,.025,.013,c)
-        for t in range(3):self.panel(.046,y-.058+t*.057,z+.014,.084,.023,.013,c)
-        self.panel(.076,y,z+.015,.026,.132,.013,c)
+        # Curved twill patch sewn into the back of the jacket.
+        def point(x,y,w=.0):
+            return x,y,.16-.026*((y-.343)/.178)**2-1.42*x*x+w
+        def strip(x0,x1,y0,y1,c,offset):
+            surface(self,lambda u,v:point(u,v,offset),rangef(9,x0,x1),rangef(4,y0,y1),c,KNIT,(0,0,1))
+        strip(-.111,.111,.193,.392,'222934',.0)
+        strip(-.11,.11,.374,.39,'c83b28',.002)
+        strip(-.058,-.034,.215,.354,CREAM,.003)
+        strip(-.082,-.034,.327,.352,CREAM,.004)
+        for t in range(3):strip(.003,.084,.214+t*.058,.237+t*.058,CREAM,.003)
+        strip(.059,.084,.214,.351,CREAM,.004)
+        for s in [-1,1]:
+            self.thread([point(s*.108,t,.002) for t in rangef(8,.202,.374)],.0016,'ac8e6e',SEAM)
+
+    def limbs(self):
+        a,b,d,shoe,hair,skin=self.colors
+        self.detail(3)
+        sleeve=[(-.343,.062,.059,0),(-.311,.073,.08,.008),(-.275,.077,.081,.011),
+                (-.249,.075,.077,.006),(-.185,.08,.08,0.),(-.116,.081,.083,.0),
+                (-.04,.092,.093,-.002),(.021,.086,.092,-.008),(.057,.061,.064,-.007),(.072,.037,.036,0)]
+        self.profile(a,sleeve,17,CLOTH,.023)
+        if self.hero:
+            self.profile(CREAM,[(-.19,.084,.085,.001),(-.162,.084,.085,.001)],17,KNIT)
+            self.profile(INK,[(-.236,.081,.081,.005),(-.187,.084,.085,.001)],17,KNIT)
+            self.profile(RED,[(-.214,.082,.084,.001),(-.207,.083,.084,.001)],17,KNIT)
+        self.detail(4)
+        rolled=not self.hero and self.i%3==0
+        self.profile(a if not rolled else skin,[(-.257,.046,.048,.004),(-.223,.057,.055,.003),
+                        (-.201,.055,.053,-.003),(-.124,.072,.062,.004),(-.061,.076,.073,0),
+                        (-.011,.071,.075,.0),(.027,.059,.059,.004)],16,CLOTH if not rolled else SKIN,.037 if not rolled else .0)
+        if not rolled:self.profile(INK if self.hero else tint(a,.81),[(-.275,.051,.05,0),(-.231,.059,.057,.003)],16,KNIT)
+        self.ell(0,-.294,-.006,.032,.064,.043,skin)
+        for i in range(4):
+            z=-.037+.0192*i
+            t=.034-.005*abs(i-1)
+            self.thread([(-.002,-.314,z),(-.013,-.349,z-.001),(-.023,-.34-t,z+.006),(-.034,-.337-t,z+.012)],
+                        [.012,.011,.009,.006],skin,SKIN,7 if self.hero else 5)
+        self.thread([(-.012,-.281,-.019),(-.025,-.304,-.044),(-.035,-.33,-.049)],
+                    [.014,.013,.011],skin,SKIN)
+        self.detail(5)
+        self.profile(d,[(-.464,.066,.074,-.006),(-.427,.075,.08,.0),(-.403,.073,.076,-.001),
+                        (-.371,.077,.083,0.),(-.341,.082,.079,.0),(-.263,.084,.094,-.003),
+                        (-.151,.095,.102,-.007),(-.091,.102,.107,.003),(-.028,.105,.113,.013),
+                        (.044,.091,.114,.019)],16,DENIM,.026,.92)
+        if self.hero:
+            self.ell(0,-.156,.091,.081,.093,.023,tint(d,1.08),DENIM,.45,div=12)
+            self.thread([(-.066,-.188,.104),(.0,-.226,.112),(.066,-.188,.104)],.0027,'958672')
+            self.thread([(-.074,-.108,.104),(.0,-.112,.123),(.074,-.108,.104)],.0031,'8d816d')
+            self.panel(.04,-.131,.115,.031,.012,.007,RED)
+            self.thread([(.092,-.109,.021),(.09,-.209,.011),(.086,-.292,.014),(.073,-.399,.011)],
+                        .0044,tint(d,.72),DENIM)
+        self.detail(6)
+        self.profile(d,[(-.391,.054,.054,.005),(-.347,.062,.061,.005),(-.322,.056,.06,0.),
+                        (-.291,.061,.064,0),(-.223,.068,.071,.011),(-.163,.075,.082,.018),
+                        (-.089,.079,.079,.009),(-.053,.068,.076,.007),(.027,.073,.078,-.004)],16,DENIM,.038)
+        self.profile(tint(d,.85),[(-.401,.062,.06,0),(-.358,.065,.063,.003)],14,DENIM,.011)
+        self.profile(CREAM,[(-.448,.051,.054,0),(-.391,.05,.058,.0)],12,KNIT)
+        self.detail(7)
+        self.trainers(shoe)
+
+    def trainers(self,c):
+        rows=[(-.21,-.062,.019,.018),(-.189,-.046,.058,.038),(-.154,-.041,.079,.047),
+              (-.105,-.027,.081,.061),(-.048,-.008,.07,.084),(.019,-.009,.069,.083),
+              (.068,-.021,.067,.073),(.093,-.028,.045,.054),(.098,-.031,.02,.036)]
+        def foot(u,v):
+            z,y,rx,ry=spline(rows,v*(len(rows)-1))
+            return signed(math.sin(TAU*u),.79)*rx,y+signed(math.cos(TAU*u),.8)*ry,z
+        surface(self,foot,19 if self.hero else 13,19 if self.hero else 11,c,SOLE,
+                lambda p:(p[0],p[1]+.027,(p[2]+.057)*.16),True)
+        self.ell(0,-.079,-.054,.084,.023,.16,CREAM,SOLE,.54,div=20 if self.hero else 13)
+        self.ell(0,-.095,-.054,.081,.009,.159,'3d302c',SOLE,.56,div=16)
+        for s in [-1,1]:
+            self.thread([(.071*s,-.033,-.124),(.075*s,-.03,-.078),(.076*s,.021,.012),
+                         (.067*s,.018,.036)],.0098,CREAM,SOLE)
+        self.ell(0,.031,.069,.042,.024,.021,CREAM,SOLE,.64,div=10)
+        if self.hero:
+            for j in range(5):
+                z=-.131+j*.022
+                h=.01+j*.014
+                self.thread([(-.046,h-.011,z),(.0,h+.011,z+.007),(.046,h-.011,z)],.00481,CREAM)
 
     def create(self,i,colors):
-        a,b,d,shoe,hair,skin=colors
-        hero=i<=3
-        cop=i==15
-        f=hero or i in (4,6,9,12,14)
+        self.colors=colors
+        self.a,self.shirt_color,self.d,self.shoe,self.hair,self.skin=colors
+        self.i=i
+        self.hero=i<4
+        self.cop=i==15
+        self.f=self.hero or i in (4,6,9,12,14)
         self.focus(i,0)
-        # Pelvis
-        self.profile(d,[(-.097,.151,.117,.02),(.015,.185,.126,0),(.108,.158,.096,0)])
-        self.profile('362b30',[(.047,.18,.126,0),(.092,.17,.121,0)])
-        self.panel(.0,.075,-.12,.071,.04,.019,'d0baa0')
-        # Upper body
-        self.detail(1)
-        self.profile(a,[(.07,.177,.122,.01),(.134,.193,.144,.006),(.24,.182 if f else .191,.14,.006),
-                        (.371,.209,.144,-.015),(.451,.235,.127,-.017),(.493,.197,.115,-.009),(.546,.087,.089,0)],12)
-        self.profile('252739' if hero else tint(a,.78),[(.05,.184,.128,0),(.1,.183,.133,0)])
-        self.quad((-.081,.1,-.129),(.081,.1,-.129),(.076,.389,-.177),(-.076,.389,-.177),b)
-        self.quad((-.076,.389,-.177),(.076,.389,-.177),(.067,.524,-.092),(-.067,.524,-.092),b)
-        for s in (-1,1):
-            self.pipe((s*.083,.089,-.125),(s*.083,.39,-.167),.008,INK,0,4)
-            self.pipe((s*.082,.394,-.163),(s*.066,.518,-.078),.008,INK,0,4)
-            if hero:
-                self.pipe((s*.103,.47,-.142),(s*.141,.318,-.151),.006,'f5f1d8')
-                self.panel(s*.116,.196,-.113,.069,.094,.03,tint(a,.91))
-        self.cyl(0,.492,0,.063,.133,tint(skin,.9),9,.072)
-        if hero:
-            self.ell(0,.493,.058,.162,.065,.138,INK)
-            self.ell(0,.511,.047,.142,.046,.128,tint(a,.86))
-            self.cyl(0,.526,0,.084,.048,'e04b32',10)
-            self.hero_number()
-        if cop:
-            self.panel(0,.318,.138,.239,.132,.021,'111e2c')
-            for j in range(5):self.panel((j-2)*.04,.316,.158,.021,.061,.01,'e4f8d3')
-        # Head
+        self.torso_model()
         self.detail(2)
-        self.profile(skin,[(.009,.063,.082,-.034),(.063,.105,.109,-.029),(.144,.123,.119,-.011),
-                           (.224,.115,.115,-.001),(.277,.078,.088,.015)],12)
-        self.ell(.0,.113,-.137,.019,.026,.019,tint(skin,1.08),6)
-        for s in (-1,1):
-            self.ell(s*.112,.119,.001,.025,.041,.023,skin,6)
-            self.ell(s*.048,.143,-.125,.013,.012,.008,'36272c',6)
-            self.panel(s*.044,.17,-.124,.045,.009,.011,hair)
-            if hero:
-                self.ell(s*.123,.085,-.004,.012,.015,.012,'f8c751',6)
-                self.panel(s*.055,.146,-.134,.099,.063,.019,'242437')
-                self.panel(s*.054,.147,-.147,.083,.047,.015,'31455d')
-                self.pipe((s*.102,.159,-.13),(s*.124,.154,.006),.008,'252539')
-        if hero:self.panel(.0,.15,-.149,.03,.013,.009,INK)
-        self.panel(.0,.073,-.139,.043,.007,.006,'743732')
-        self.ell(0,.235,.012,.142,.1,.152,hair,10)
-        self.ell(0,.157,.064,.13,.133,.097,hair,10)
-        for j in (-1,1):
-            self.ell(j*.107,.189,-.011,.036,.089,.092,hair,7)
-        if hero:
-            self.ell(0,.273,.114,.095,.073,.11,'e74f35',9)
-            self.ell(0,.329,.14,.117,.104,.116,hair,9)
-            self.ell(-.018,.342,.161,.102,.107,.081,tint(hair,1.15))
-            self.ell(-.067,.226,-.093,.082,.054,.062,hair)
-            self.panel(.072,.215,-.112,.077,.022,.021,'f65545')
-        elif cop or i%4==0:
-            self.ell(0,.264,.0,.149,.106,.157,a)
-            self.panel(0,.231,-.124,.212,.031,.173,a)
-        elif f:
-            self.ell(0,.108,.13,.138,.196,.083,hair)
-        elif i%3==1:
-            self.ell(0,.049,-.059,.097,.061,.082,hair)
-        # Upper arm, forearm, thigh, shin and shoe shared by the left and right limbs.
-        self.detail(3)
-        self.profile(a,[(-.33,.073,.077,0),(-.22,.086,.084,.01),(-.062,.096,.095,0),(.035,.082,.079,0),(.069,.033,.031,0)])
-        if hero:
-            self.profile('fff1da',[(-.212,.091,.088,.01),(-.179,.093,.092,.01)])
-            self.profile(INK,[(-.258,.087,.087,.01),(-.215,.091,.09,.01)])
-        self.detail(4)
-        self.profile(a if hero or i%3 else skin,[(-.268,.056,.059,0),(-.199,.07,.07,0),(-.02,.079,.077,0),(.04,.053,.058,0)])
-        self.profile(INK if hero else tint(a,.76),[(-.273,.061,.061,0),(-.22,.067,.067,0)])
-        self.ell(0,-.309,-.009,.052,.086,.057,skin)
-        self.ell(.031,-.301,-.044,.027,.049,.03,skin)
-        self.detail(5)
-        self.profile(d,[(-.451,.074,.081,-.006),(-.342,.091,.087,0),(-.131,.099,.111,0),(.031,.094,.106,.019)])
-        if hero:
-            self.panel(0,-.223,.071,.163,.16,.079,tint(d,1.14))
-            self.panel(0,-.174,.116,.129,.054,.019,tint(d,1.45))
-            self.panel(0,-.17,.128,.046,.011,.014,shoe)
-        self.detail(6)
-        self.profile(d,[(-.401,.062,.07,.0),(-.348,.067,.069,.0),(-.147,.081,.093,.017),(.034,.077,.085,0)])
-        self.profile(tint(d,.73),[(-.404,.069,.076,0),(-.356,.068,.074,0)])
-        self.profile('f4eddd',[(-.448,.061,.066,0),(-.403,.062,.067,0)])
-        self.detail(7)
-        self.loft([(-.213,-.089,-.017,.063,.074),(-.161,-.088,.022,.085,.081),(-.033,-.089,.065,.079,.081),
-                   (.079,-.09,.06,.076,.074)],shoe,0)
-        self.panel(0,-.078,-.067,.167,.04,.295,'f5ecda')
-        for s in (-1,1):self.panel(s*.08,-.021,-.078,.016,.028,.12,'efe9d4')
-        self.panel(0,.002,.081,.091,.038,.019,'f4e6d1')
+        self.head_model()
+        self.limbs()
+
     def build(self):
         for i,c in enumerate(OUTFITS):self.create(i,c)
         self.serialize(ROOT/'people.k13')
+
 
 if __name__=='__main__':People().build()

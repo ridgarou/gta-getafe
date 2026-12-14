@@ -67,7 +67,7 @@ func _road(v,dt,gas,hand,boost):
 	if hand:friction+=s.brake*(.48 if sliding and absf(v.steer)>.19 else 1.23)
 	var grounded=v.height<.16 and v.lift<1.
 	if grounded:
-		along=move_toward(along+acc*dt,0.,dt*friction)
+		along=move_toward(along+(acc-8.37*sin(v.slope.x))*dt,0.,dt*friction)
 		if along>max_speed:along=move_toward(along,max_speed,dt*22.)
 		along=maxf(along,-minf(max_speed*.56,13.8))
 		var turn_speed=s.turn*clampf(absf(along)/5.,0.,1.)/(1.+absf(along)*.036)
@@ -112,7 +112,7 @@ func _road(v,dt,gas,hand,boost):
 		v.lift=maxf(3.,absf(v.speed)*.263)
 	if grounded and ramp>=0:
 		v.pitch=lerpf(v.pitch,.179*signf(v.speed)*signf(ramp-before_ramp),.26)
-	if v.lift>.03 or v.position.y>platform+.191:
+	if v.lift>.03 or v.position.y>platform+.191 and !(grounded and nav.ground_area.has_point(pos)):
 		v.lift-=dt*16.23
 		v.position.y+=v.lift*dt
 		v.in_air+=dt
@@ -127,6 +127,7 @@ func _road(v,dt,gas,hand,boost):
 		if v.in_air>.42:landed=v.in_air
 		v.in_air=0.
 	v.height=maxf(0.,v.position.y-platform)
+	v.align_road(nav)
 
 func _hull(v,center:Vector2)->Vector2:
 	var f=v.forward()
@@ -195,12 +196,14 @@ func _water(v,dt,gas):
 	var f=v.forward()
 	v.velocity=f*v.speed
 	var p=v.flat()+v.velocity*dt
-	p.y=clampf(p.y,nav.bounds.position.y+4,nav.bounds.end.y-4)
-	var x=nav.river(p.y)
-	if absf(p.x-x)>30.14:
-		p.x=x+signf(p.x-x)*30.14
-		v.speed*=.85
-		v.rotation.y=lerp_angle(v.rotation.y,0 if f.y<0 else PI,.14)
+	var center=nav.river_point(p)
+	var allowed=nav.bank-1.81
+	if p.distance_to(center)>allowed:
+		p=center+center.direction_to(p)*allowed
+		var d=nav.tangent(p)
+		if d.dot(f)<0:d=-d
+		v.speed*=.91
+		v.rotation.y=lerp_angle(v.rotation.y,atan2(-d.x,-d.y),.16)
 	v.set_xz(p)
 	v.position.y=.044+.055*sin(Time.get_ticks_msec()*.002)
 	v.roll=lerpf(v.roll,-v.steer*.21,dt*5.)
