@@ -1,10 +1,10 @@
-## Getafe · Kilómetro 13
+[**Descargar el juego para Windows 11 x64 (ZIP, 98,1 MiB)**](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.1.0-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt)
 
 **Primera versión jugable para Windows 11 de 64 bits.** Un solo jugador, sin conexión. Empiezas en la plaza de la Constitución con el primer encargo de Radio 13.
 
 ### Descargar y jugar
 
-1. Descarga [GetafeK13-0.1.0-Windows-x64.zip](https://github.com/ridgarou/gta-getafe/releases/download/v0.1.0/GetafeK13-0.1.0-Windows-x64.zip).
+1. Descarga [GetafeK13-0.1.0-Windows-x64.zip](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.1.0-Windows-x64.zip).
 2. Elige **Extraer todo** en Windows y abre la carpeta **GetafeK13**. Haz doble clic en **GetafeK13.exe**. El motor y los datos del juego van integrados.
 3. Pulsa **Intro** para jugar y **F** para subir al deportivo naranja. Conduce con **W A S D**. Pulsa **M** para abrir el mapa, **J** para ver los encargos y **F5** para guardar.
 
@@ -17,7 +17,7 @@
 
 ### Requisitos y alcance
 
-Se necesita una tarjeta gráfica con OpenGL 3.3 y controladores actualizados. En Ajustes puedes reducir la calidad y el tráfico. El ejecutable se distribuye sin firma digital. Puedes verificar el ZIP con el archivo **SHA256SUMS.txt** de esta publicación.
+Se necesita una tarjeta gráfica con OpenGL 3.3 y controladores actualizados. En Ajustes puedes reducir la calidad y el tráfico. El ejecutable se distribuye sin firma digital. Puedes verificar el ZIP con [SHA256SUMS.txt](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt). El juego compilado se aloja en la rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64). Los archivos «Source code» contienen el proyecto de Godot.
 
 El mapa adapta calles y contornos reales. Las fachadas y el relieve son interpretaciones del entorno. Los edificios se exploran por fuera y la base aérea es ficticia. Las partidas y fotos se guardan en `%APPDATA%\GetafeK13`.
 

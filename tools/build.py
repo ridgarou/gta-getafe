@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import mmap
 import os
 from pathlib import Path
 import re
@@ -52,6 +53,12 @@ def check_windows(path: Path) -> None:
         f.seek(-128, os.SEEK_END)
         if b"GDPC" not in f.read():
             raise ValueError("Missing embedded Godot PCK trailer")
+        # These maps are opened with FileAccess, not ResourceLoader. The
+        # exported game must contain the original JPEG streams unchanged.
+        with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as payload:
+            for image in sorted((ROOT / "assets" / "materials").glob("*.jpg")):
+                if payload.find(image.read_bytes()) < 0:
+                    raise ValueError(f"Missing original texture from embedded data: {image.name}")
 
 
 def checksum(filename: Path) -> str:

@@ -39,11 +39,21 @@ var last_cell := Vector2i(-200,-200)
 var update_cell := true
 var flight_band := 0
 
+# Store the original photographic maps once. Rebuild mip levels in memory,
+# avoiding a second (larger) compression format in the Windows download.
+func _photo(path:String)->Image:
+	var image:=Image.new()
+	var status=image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))
+	if status!=OK:
+		push_error("Missing or unreadable surface "+path)
+		return Image.create_empty(1024,1024,false,Image.FORMAT_RGBA8)
+	return image
+
 func _array(paths:Array,ext:=".jpg")->Texture2DArray:
 	var sheets:Array[Image]=[]
 	for name0 in paths:
-		var texture=load("res://assets/materials/"+name0+ext)
-		var im=texture.get_image()
+		var path="res://assets/materials/"+name0+ext
+		var im:Image=_photo(path) if ext==".jpg" else load(path).get_image()
 		if im.is_compressed():im.decompress()
 		im.convert(Image.FORMAT_RGBA8)
 		if not im.has_mipmaps():im.generate_mipmaps()
@@ -97,7 +107,7 @@ func setup(metadata: Dictionary):
 	_load_geometry("res://world/city.k13", false)
 	props=_load_geometry("res://world/props.k13",true)
 	foliage.shader=preload("res://world/foliage.gdshader")
-	foliage.set_shader_parameter("bark_tex",load("res://assets/materials/bark.jpg"))
+	foliage.set_shader_parameter("bark_tex",ImageTexture.create_from_image(tiles.get_layer_data(SURFACES.find("bark"))))
 	foliage.set_shader_parameter("crowns",_array(["crown0","crown1","crown2","crown3"],".png"))
 	# Catalogue order: four street trees, palm, two lanterns, pine, cypress, bush.
 	for k in [0,1,2,3,4,7,8,9]:props[k].surface_set_material(0,foliage)
