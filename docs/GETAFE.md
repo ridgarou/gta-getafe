@@ -20,12 +20,27 @@ El Casar, El Rosón, Cerro de los Ángeles, La Aldehuela y Base Aérea.
 
 ![Lancha en el Manzanares](capturas/rio.png)
 
-## Cuatro paseos para empezar
+## Seis paseos para empezar
 
 - En **Centro**, gira alrededor de la plaza de la Constitución, busca la catedral de la Magdalena y sigue hacia la universidad.
 - Hacia el **Cerro de los Ángeles**, busca la carretera al Cerro y sigue la subida por el pinar. Deja el coche junto a la explanada. Entre la basílica y el monumento antiguo hay un casete de Radio 13. El campanario de ladrillo señala la ermita.
 - En **Perales del Río**, ve al embarcadero, pulsa **F** junto a la lancha y navega hacia el sur por el Manzanares.
+- En **Getafe Norte**, localiza el Coliseum. Los pasos de las esquinas comunican el exterior con el campo. La tribuna cubierta queda al oeste.
+- En **La Alhóndiga**, busca Los Lagos al oeste de la A-42. Puedes seguir la orilla por el paseo y entrar al agua a pie.
 - En **Base Aérea**, busca el helicóptero en la plataforma norte o la avioneta en el extremo sur de la pista. **G** permite seleccionar cada vehículo y marcar dónde está.
+
+## Referencias a pie de calle
+
+| | |
+| --- | --- |
+| ![Portada de la Catedral y torre del reloj](capturas/catedral.png) | ![Edificio del Caserío de Perales](capturas/caserio.png) |
+| **Centro** · Catedral de la Magdalena | **Perales del Río** · Antigua iglesia de los Santos Justo y Pastor |
+| ![El estadio visto desde arriba](capturas/coliseum.png) | ![Getafe Central, fachada a la calle del Ferrocarril](capturas/apeadero.png) |
+| **Getafe Norte** · Coliseum | **Centro** · Estación de Getafe Central |
+| ![Aulario y jardines de la universidad](capturas/campus.png) | ![El agua y los paseos del parque](capturas/lagos.png) |
+| **Las Margaritas** · Campus de Getafe | **Parque de la Alhóndiga** · Los Lagos |
+
+La antigua iglesia del Caserío queda al este de la parroquia actual. En el modelo del Caserío se ven la espadaña y la nave sin cubierta. El edificio moderno tiene patio, ladrillo amarillo y un friso de diseño propio. La estación de Getafe Central usa una fachada acristalada curva y cubierta inclinada. Hay trece accesos interactivos repartidos por once estaciones.
 
 ## El Cerro de los Ángeles
 
@@ -45,6 +60,10 @@ El relieve se obtiene de una cuadrícula de 201 × 201 puntos, espaciados cinco 
 ## Referencias
 
 ### Fotografías y planos
+
+- [Catedral de Getafe](https://es.wikipedia.org/wiki/Catedral_de_Getafe), [iglesia del Caserío](https://alarnesarce2012dotcom.wordpress.com/2012/03/06/la-iglesia-de-los-santos-justo-y-pastor-perales-del-rio-getafe-madrid/) y [las dos iglesias de Perales](https://www.jccanalda.es/jccanalda_doc/jccanalda_alcala/artic-alcala/artic-ssnn/peralesrio.htm).
+- [Campus de la Carlos III](https://commons.wikimedia.org/wiki/Category:Universidad_Carlos_III_de_Madrid), [Coliseum](https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_Coliseum_Alfonso_Perez.jpg) y [Plaza de Toros de Getafe](https://commons.wikimedia.org/wiki/Category:Plaza_de_toros_de_Getafe).
+- Estaciones de [Getafe Central](https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Getafe_Central), [Las Margaritas](https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Las_Margaritas-Universidad), [El Casar](https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_El_Casar), [El Bercial](https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_El_Bercial) y [Los Espartales](https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Los_Espartales).
 
 - [Fotografías del Cerro de los Ángeles](https://commons.wikimedia.org/wiki/Category:Cerro_de_los_%C3%81ngeles), [monumento](https://cerrodelosangeles.es/monumento/), [ermita](https://cerrodelosangeles.es/ermita/) y [conjunto antiguo](https://cerrodelosangeles.es/monumento-antiguo/).
 - [Ortofoto del Cerro en el servicio PNOA del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-3.687,40.306,-3.681,40.311&WIDTH=1280&HEIGHT=1360&FORMAT=image/jpeg).

@@ -36,7 +36,13 @@ def keep_tags(tags):
 
 def extract(src):
     borders, districts, outlines = set(), [], set()
+    lakes = {}
     for r in osm.FileProcessor(src, osm.osm.RELATION):
+        if r.id == 7157531 and r.tags.get('water') == 'lake':
+            # Los Lagos in Parque Alhóndiga is a multipolygon with two open ways.
+            refs = [m.ref for m in r.members if m.type == 'w' and m.role == 'outer']
+            lakes[r.id] = refs
+            outlines.update(refs)
         if r.id == 345003:
             borders.update(m.ref for m in r.members if m.type == 'w')
         if (r.tags.get('admin_level') == '9' or r.tags.get('amenity') in ['university','hospital']
@@ -97,6 +103,10 @@ def extract(src):
         if AERODROME.intersects(LineString(pts)):
             continue
         ways.append([k,t,pts])
+    water = []
+    for k, refs in lakes.items():
+        for lake in polygonize(LineString(lines[ref]) for ref in refs):
+            water.append([k, list(lake.exterior.coords)])
     nodes = []
     source = osm.FileProcessor(src, osm.osm.NODE).with_filter(osm.filter.KeyFilter(
             'natural', 'highway', 'amenity', 'railway', 'historic'))
@@ -114,7 +124,7 @@ def extract(src):
     date = osm.io.Reader(src).header().get("osmosis_replication_timestamp")
     result = dict(credit="© OpenStreetMap contributors · https://www.openstreetmap.org/copyright",
                   licence="ODbL 1.0", timestamp=date, source_sha256=hashlib.sha256(Path(src).read_bytes()).hexdigest(),
-                  perimeter=list(city.simplify(3.).exterior.coords), zones=district_shapes, ways=ways, nodes=nodes)
+                  perimeter=list(city.simplify(3.).exterior.coords), zones=district_shapes, ways=ways, nodes=nodes, lakes=water)
     OUT.write_bytes(gzip.compress(json.dumps(result,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
     print(date, len(ways), "ways,", len(nodes), "objects,", len(district_shapes), "districts or sites")
     print([a[0] for a in district_shapes])

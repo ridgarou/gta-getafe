@@ -128,8 +128,8 @@ func _ready():
 	hero=Actor.new()
 	add_child(hero)
 	hero.setup(skins,fleet,0)
-	hero.position=Vector3(START.x,nav.ground(START),START.y)
-	hero.rotation.y=-1.42
+	hero.position=Vector3(-73.81,nav.ground(START),-62.53)
+	hero.rotation.y=-1.22
 	zone=nav.area(START)
 	driving=Driving.new(nav)
 	traffic=Traffic.new()
@@ -207,8 +207,10 @@ func start_game(resume:=false):
 	playing=true
 	fresh_start=!resume
 	hero.visible=true
+	hero.position=Vector3(START.x,nav.ground(START),START.y)
 	hero.rotation.y=1.16
-	camera.set_angle(.63)
+	camera.set_angle(.94)
+	camera.tilt=.139
 	visited=["centro"]
 	if resume and saved:
 		_restore(saved)
@@ -579,7 +581,14 @@ func travel(p:Vector2,name_text:String):
 			goal=nav.river_point(p)+nav.river_point(p).direction_to(p)*14.25
 		if nav.free_site(goal,.42):to=goal
 		break
+	if p.distance_to(nav.hill)<2.:to=Vector2(3933.,-449.)
 	warp(to,false)
+	# Arrive facing the monument across the forecourt, including in photo mode.
+	if hero.flat().distance_to(nav.hill)<52.:
+		var toward=hero.flat().direction_to(Vector2(3969.,-348.6))
+		camera.set_angle(atan2(-toward.x,-toward.y)+.206)
+		camera.tilt=-.137
+		hero.rotation.y=camera.yaw
 	hour=fposmod(hour+.44,24.)
 	set_state("play")
 	notify_user("Viaje rápido   ·   "+name_text,"good")

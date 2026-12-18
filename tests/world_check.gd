@@ -83,6 +83,19 @@ func start():
 		expect(nav.free_site(initial,1.08),"Initial position blocked")
 	for pair in nav.data.stations+nav.data.garages:
 		expect(nav.free_site(nav.vec(pair),.41),"Blocked transport or workshop "+str(pair))
+	var served:={}
+	for entry in nav.data.stations:
+		served[entry[2]]=true
+	expect(served.size()==11 and nav.data.stations.size()>=13,"Station entrances and interchanges")
+	for point in nav.data.points:
+		if point[0]=="star":
+			var q=Vector2(point[1],point[2])
+			expect(nav.path(game.START,q).size()>1,"No route to "+point[3])
+	expect(nav.in_water(Vector2(-949.,34.)),"Missing water in Los Lagos")
+	expect(!nav.in_water(Vector2(-999.,45.)),"Park waypoint is on dry ground")
+	var wet=Vector2(-951.,5.)
+	expect(!nav.in_water(nav.resolve(wet,1.3,0.,false,true)),"A car should stop at the edge of Los Lagos")
+	expect(nav.resolve(wet,.36,0.,true).is_equal_approx(wet),"Pedestrians can swim in Los Lagos")
 	print("WORLD ",checks," checks, ",failures," failures")
 	game.queue_free()
 	await process_frame

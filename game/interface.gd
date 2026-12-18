@@ -96,7 +96,7 @@ func _draw():
 			cap(x,764,"ESC","Volver")
 		feedback()
 		return
-	draw_texture_rect(muted if g.state in ["title","pause","phone"] else shade,Rect2(0,0,W,H),false)
+	draw_texture_rect(cover if g.state=="title" else muted if g.state in ["pause","phone"] else shade,Rect2(0,0,W,H),false)
 	draw_texture_rect(bottom,Rect2(0,0,W,H),false)
 	match g.state:
 		"title":_title()

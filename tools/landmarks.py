@@ -167,68 +167,6 @@ class Frame(Model):
         self.car('sport',TOWN[0]-self.x,TOWN[1]-self.z,-.405,0)
         self.point('star',5,-.4,'Plaza de la Constitución')
 
-    def church(self,x,z,w,d,large=True):
-        a,b=x,z
-        scale=1 if large else .77
-        self.solid(a,b,29*scale,47*scale,13*scale,'d59d70',BRICK)
-        self.solid(a,b-8,43*scale,17*scale,12*scale,'cb9266',BRICK)
-        q=13*scale+.1
-        g=14.85*scale
-        l=23.8*scale
-        for s in (-1,1):
-            self.quad((a+s*g,q,b+l),(a+s*g,q,b-l),(a,q+5,b-l),(a,q+5,b+l),'a34f36',ROOF,n=(s*.44,.9,0))
-            self.tri((a-g,q,b+l*s),(a+g,q,b+l*s),(a,q+5,b+l*s),'dfaf83',BRICK,n=(0,0,s))
-            for j in range(-2,3):
-                self.box(a+g*s,0,b+j*7.3*scale,2.4,q,1.36,'e5b284',STONE)
-                self.box(a+(g-.17)*s,q/2,b+j*7.3*scale+2.46,.31,q*.34,1.99,'453847',GLASS)
-        self.solid(a-9,b+l-4,9,9,24*scale,'c58a63',BRICK)
-        for i in range(3):self.box(a-9,8*(i+1)*scale,b+l-4,9.48,.61,9.48,'ffe0a6')
-        for ux,uz,yaw in SIDES:
-            for t in (-1,1):self.box(a-9+ux*4.52+uz*t*1.69,18.55*scale,b+l-4+uz*4.52-ux*t*1.69,
-                                     2.19 if uz else .24,4.7*scale,2.19 if ux else .24,'493745')
-        self.cyl(a-9,24*scale+.59,b+l-4,7.46,7.37,'3b5261',4,1.2,yaw=math.pi/4)
-        self.cyl(a-9,24*scale+7.91,b+l-4,1.23,4,'284358',7,0)
-        self.box(a-9,24*scale+11,b+l-4,.16,3.87,.16,'e0b548')
-        self.box(a-9,24*scale+13.65,b+l-4,2.4,.15,.15,'ecbd54')
-        self.box(a,0,b+l,8,7.69,1.06,'f3dfb2')
-        self.box(a,.15,b+l+.55,5.54,5.6,.41,'654437')
-        self.sign(a,6.65,b+l+1,0,7.73,.92,'754832','LA MAGDALENA' if large else 'PERALES DEL RÍO')
-        for s in (-1,1):
-            for j in range(4):self.plant(a+s*24,b-4+j*9,.99,'cypress')
-        self.point('star',a,b+l+4,'Catedral de la Magdalena' if large else 'Iglesia de Perales')
-
-
-    def stadium(self,x,z,w,d):
-        # Open pitch, floodlights, stepped stands and striped roofs.
-        self.rect(x,.128,z,w,d,'459c5b',GRASS)
-        for i in range(-4,5):
-            self.rect(x,.135,z+8*i,53,8,'438c59' if i%2 else '5ca663')
-        for s in (-1,1):
-            self.rect(x+s*26,.14,z,.18,71,WHITE)
-            self.rect(x,.14,z+s*35,52,.21,WHITE)
-            self.rect(x,.14,z+s*26,24,.21,WHITE)
-            self.box(x,.13,z+s*35,6.25,2.4,.14,WHITE,top=WHITE)
-            self.box(x,.13,z+s*35-.13*s,5.91,2.24,.15,'597179')
-            for i in range(6):
-                col='2655b9' if i%3 else '4583e2'
-                self.solid(x+(28+i*1.47)*s,z,1.53,72,1.35+i*1.34,col)
-                self.solid(x,z+(38+i*1.36)*s,72,1.42,1.37+i*1.34,col)
-            self.solid(x+37*s,z,2.61,91,11.5,'b4bfce',RIBS)
-            self.solid(x,z+46*s,76,2.4,11.5,'94a9bb',RIBS)
-            self.box(x+33*s,12,z,13,.83,94,'edf6e9',bottom=True)
-            self.box(x,12,z+42*s,78,.82,13,'2361b1',bottom=True)
-            self.sign(x,8.86,z+s*47.35,0 if s==1 else math.pi,37,5.04,'1550a7','COLISEUM   /   GETAFE',long=True)
-            for j in (-1,1):
-                xx,zz=x+s*34,z+j*42
-                self.cyl(xx,.1,zz,.58,30,'e8e4d7',7,.31)
-                self.box(xx,29,zz,8.39,4.32,.81,'344e77')
-                for k in range(5):self.box(xx+1.6*(k-2),29.3,zz,1.35,3.41,1,'f5f7df',LAMP)
-        self.rect(x,.144,z,52,.18,WHITE)
-        self.disk(x,.145,z,8,WHITE,30)
-        self.disk(x,.146,z,7.73,'428b54',30)
-        self.point('star',x,z+51,'Coliseum')
-
-
     def airfield(self):
         # A fictional aviation club with an open runway and hangars.
         self.focus(176,603)

@@ -114,6 +114,14 @@ func start():
 	await snap("moto")
 	prepare("heli",Vector2(661,1245),0.)
 	await snap("heli")
+	game._exit(true)
+	game.hour=16.09
+	game.travel(Vector2(3956.,-414.),"Cerro de los Ángeles")
+	game.city.update_sun(game.hour,game.sim_time)
+	game.traffic.refresh(game.focus2(),true)
+	game._refresh_hud()
+	game.update_route()
+	await snap("llegada")
 	game.sfx.shutdown()
 	await create_timer(.14).timeout
 	game.queue_free()

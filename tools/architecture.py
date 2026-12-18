@@ -6,6 +6,8 @@ import mapbox_earcut
 from shapely import orient_polygons
 from shapely.ops import split
 from landmarks import Frame
+from stations import RAIL_FOOTPRINTS
+from campus import ACADEMIC
 
 # Materials modulate photographic surface samples rather than painting the brickwork.
 SHOPS=[('CAFÉ SUR','b94136'),('LIBRERÍA','28506c'),('LAS CAÑAS','145849'),('FARMACIA +','148660'),
@@ -21,7 +23,7 @@ BRICKWALL=['da9b7c','cb7b5d','cc8a6c','c97860','e39b75','d48565','b36352','ca8c6
 NEW=['d2cabc','dbd2c3','d8cfc0','cfc6ba','ce9e86','e5d7c0','cabeb2','dfdbd2']
 COVER=['b0795c','a46752','ae6a55','9e614c','b36e53','aa6957']
 GRAY=['aea69b','999795','928c86','b4b1a6']
-UNIQUE={839255755,384574582,380991629,571448928}
+UNIQUE={839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC
 
 
 def shapes(poly):
@@ -142,7 +144,7 @@ def frontage(m,x,z,yaw,w,count,h,n,road,old,factory,house,modern,special):
 
 def buildings(m):
     plan=m.g
-    exclusions=[Point(HILL).buffer(490),box(*AIRFIELD),Point(STADIUM).buffer(87)]
+    exclusions=[Point(HILL).buffer(490),box(*AIRFIELD),Point(STADIUM).buffer(99),Point(1632.,-1127.9).buffer(41.55)]
     specials={413620446:('TEATRO FEDERICO GARCÍA LORCA','954535'),
               401859836:('ERMITA DE SAN ISIDRO','7b4b3b')}
     polys=[]

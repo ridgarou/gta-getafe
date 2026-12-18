@@ -79,6 +79,7 @@ func start():
 	var label=game.nav.zones.cerro
 	game.travel(Vector2(label[2],label[3]),label[1])
 	expect(game.zone[0]=="cerro" and game.hero.position.y>45.,"Direct travel to Cerro de los Ángeles")
+	expect(game.camera.aim().dot(game.hero.flat().direction_to(Vector2(3969.,-348.6)))>.95,"Fast-travel framing looks towards the basilica")
 	expect(game.nav.roof_at(Vector2(3969,-348.6))>94.,"Monument has a collision ceiling for the plane")
 	print("CERRO ",checks," checks, ",failures," failures")
 	game.queue_free()

@@ -22,6 +22,7 @@ var g
 var bold:FontVariation
 var med:FontVariation
 var display:FontVariation
+var cover:GradientTexture2D
 var muted:GradientTexture2D
 var shade:GradientTexture2D
 var bottom:GradientTexture2D
@@ -63,6 +64,7 @@ func initialize(game):
 	display=FontVariation.new()
 	display.base_font=BLOCK
 	display.spacing_glyph=4
+	cover=make_gradient([Color("051120f9"),Color("061525e8"),Color("0c1c3119"),Color("10223108")],[0.,.31,.514,1.])
 	muted=make_gradient([Color("051120f9"),Color("061525e8"),Color("0c1c3159"),Color("10223118")],[0.,.31,.65,1.])
 	shade=make_gradient([Color("04101ef2"),Color("041122d5"),Color("0a192daf"),Color("0c203489")],[0.,.28,.6,1.])
 	bottom=make_gradient([Color("080f1c00"),Color("05101a30"),Color("040913ae")],[.0,.62,1.],true)

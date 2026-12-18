@@ -14,6 +14,8 @@ from architecture import buildings, fill, ground_polygon, shapes, EARTH, GRANITE
 from landmarks import Frame
 from relief import Relief
 from sanctuary import build_cerro
+from districts import district_landmarks
+from arenas import coliseum, ring
 from props import Catalogue
 
 ROOT=Path(__file__).resolve().parents[1]/'world'
@@ -47,7 +49,8 @@ class City(Model):
         self.choose=self.rng.choice
         self.rnd=self.rng.uniform
         self.meadows=[]
-        self.banks=self.g.river.buffer(BANK+1.5)
+        self.lakes=[Polygon(pts) for k,pts in self.g.raw['lakes']]
+        self.banks=shapely.union_all([self.g.river.buffer(BANK+1.5),*[q.buffer(.73) for q in self.lakes]])
         shapely.prepare(self.banks)
         self.trees=defaultdict(list)
         self.map_hues=[]
@@ -88,6 +91,8 @@ class City(Model):
 
     def try_plant(self,x,z,s=1,kind=None,gap=3.55):
         if math.dist((x,z),TOWN)<26.1 or math.dist((x,z),HILL)<170:return
+        if math.hypot(x-1302.,z+2257.)<14.:return
+        if math.dist((x,z),STADIUM)<94 or math.hypot(x-1632,z+1128)<44:return
         if not self.free(x,z,.85*s):return
         for i in range(math.floor(x/6)-1,math.floor(x/6)+2):
             for j in range(math.floor(z/6)-1,math.floor(z/6)+2):
@@ -152,6 +157,23 @@ class City(Model):
                 self.map_hues.append((list(part.exterior.coords),g[2]))
                 if g[2]==GRASS and sport!='pitch' and part.area>50:
                     self.meadows.append((part,land=='forest' or nature=='wood'))
+        for water in self.lakes:
+            shore=list(water.exterior.coords)
+            ground_polygon(self,water,.016,'427c71',WATER)
+            self.map_hues.append((shore,WATER))
+            for a,b in zip(shore,shore[1:]):
+                self.focus(*a)
+                self.strip(*a,*b,.025,.621,'cab798',STONE)
+            rim=water.buffer(3.13,quad_segs=4)
+            loop=list(rim.exterior.coords)
+            for a,b in zip(loop,loop[1:]):
+                self.focus(*a)
+                self.strip(*a,*b,.022,2.52,'d0b183',EARTH)
+            for i in range(0,int(rim.length),28):
+                p=rim.exterior.interpolate(i)
+                q=rim.exterior.interpolate(i+.28)
+                self.add('bench',p.x,.026,p.y,math.atan2(q.y-p.y,p.x-q.x),.96)
+            self.points.append(('star',-999.,45.,'Los Lagos · Parque Alhóndiga'))
         self.relief.draw(self)
         # Distant, muted profile of the Guadarrama skyline to the north.
         for i in range(140):
@@ -213,7 +235,8 @@ class City(Model):
                         if (not oneway or s<0):
                             line(min(t+3.58*s,t+3.87*s),max(t+3.58*s,t+3.87*s),-s*r*.48,r*.86)
             if length<12 or kind==4:continue
-            old=kind==3 and math.hypot(x+76,z+68)<1551
+            if 312<x<572 and -1251<z<-1060:continue
+            old=kind==3 and math.hypot(x+76,z+68)<1095
             for side in (-1,1):
                 yaw=math.atan2(side*v,-side*u)
                 for j in range(8 if side==1 else 21,int(length-5),28 if old else 33):
@@ -237,7 +260,7 @@ class City(Model):
                 if self.free(f,h,.32):self.add('signal',f,.02,h,math.atan2(u,v))
             if kind==3 and old and length>24:
                 f,h=pos(length*.51,(r-.63)*(1 if k%2 else -1))
-                if self.free(f,h,1.38):self.add('table',f,.06,h,math.atan2(u,v),.75)
+                if math.hypot(f-136.,h-81.)>14.1 and self.free(f,h,1.38):self.add('table',f,.06,h,math.atan2(u,v),.75)
 
     def river(self):
         coords=list(self.g.river.coords)
@@ -339,15 +362,15 @@ class City(Model):
             self.plant(x,z,s,kind,.08)
             self.focus(x,z)
             self.disk(x,.086,z,.94,'685a4b',16,EARTH)
-        for x,z in [(-88.9,-51.8),(-89.8,-80.2),(-71.6,-73.8),(-97.6,-45.6)]:
+        for x,z in [(-91.86,-52.67),(-89.8,-80.2),(-71.6,-73.8),(-97.6,-45.6)]:
             self.add('squarelight',x,.078,z,.43)
             self.lights.append((x,z))
         for x,z,yaw in [(-87.2,-75,1.3),(-82.3,-49.7,2.86),(-69,-63.7,-1.7),(-73,-77,.28),(-95.5,-60,1.86)]:
             self.add('bench',x,.082,z,yaw)
         for i in range(5):self.add('bollard',-68.74-i*2.15,.077,-52.24+1.05*i,.13)
-        Frame(self,168.25,76.94,-1.411,.781).church(0,0,29,52,True)
-        Frame(self,6354.1,-2144.11,-.15,.78).church(0,0,30,39,False)
-        Frame(self,*STADIUM,-.129,1.57).stadium(0,0,87,105)
+        district_landmarks(self)
+        coliseum(self)
+        ring(self)
         f=Frame(self,580.,800.)
         f.airfield()
         f.stunts()
@@ -357,8 +380,10 @@ class City(Model):
             for offset in (-24,24):self.rect(786+offset,.041,z,.3,230,WHITE)
             for j in range(-5,6):self.rect(786,.045,z+21*j,.55,10,WHITE)
         build_cerro(self)
+        # Include the hand-built solids when placing vegetation, service signs and parking.
+        self.walls=STRtree([Polygon(zip(p[::2],p[1::2])) for p,h in self.polygons])
         self.points.extend([('star',-853,-875,'Hospital Universitario'),('star',361,-1601,'Universidad Carlos III'),
-                            ('star',-174,-590,'Teatro García Lorca'),('star',-470,-111,'Parque de la Alhóndiga')])
+                            ('star',-174,-590,'Teatro García Lorca')])
 
 
     def side(self,point,offset=1.5,width=1.6,minimum=9,forward=False):
@@ -387,23 +412,6 @@ class City(Model):
         return best
 
     def services(self):
-        for i,t,p in self.g.raw['nodes']:
-            if t.get('railway')!='station':continue
-            name=t.get('name','Estación').replace('Los Espartales-Coliseum','Los Espartales')
-            if name in ['Getafe Centro'] or any(old[2]==name for old in self.metros):continue
-            x,z,yaw=self.side(p,1.58,1.62,6.1)
-            self.metros.append((x,z,name))
-            self.points.append(('metro',x,z,name))
-            f=Frame(self,x,z,yaw)
-            f.box(0,.01,0,6.32,.19,2.52,'9a958d',CEMENT)
-            f.box(0,.21,0,5.84,.045,2.16,'494341')
-            for j in range(10):f.box(-2.44+j*.51,.25,0,.19,.042,2.02,'827d73')
-            for s in [-1,1]:
-                f.box(0,1.13,s*1.1,5.98,.08,.066,'3a4843')
-                for j in range(11):f.cyl(-2.92+.582*j,.23,s*1.1,.033,.95,'445253',5)
-            f.box(0,0,-1.05,.15,4.7,.11,'555958')
-            f.sign(0,3.55,-.91,0,4.89,.71,'235f98',name.upper())
-            f.sign(0,4.47,-.91,0,1.59,1.08,'bc303a','M' if i%2 else 'C')
         for p in [(-354,-80),(-1200,1642),(-174,-2037),(2593,-732),(4362,-1390),
                   (6348,-1789),(2585,1813),(593,3505),(2301,-1607)]:
             x,z,yaw=self.side(p,2.31,2.72,10.)
@@ -441,6 +449,7 @@ class City(Model):
         self.cat.save(ROOT)
         data=dict(bounds=BOUNDS,areas=AREAS,nodes=self.g.nodes,edges=self.g.edges,
             districts=self.g.districts,perimeter=self.g.boundary,river=list(self.g.river.coords),
+            lakes=[list(lake.exterior.coords) for lake in self.lakes],
             bank=BANK,docks=self.g.docks,hill=HILL,terrain=self.relief.data,airfield=AIRFIELD,spawn=START,sport=TOWN,
             polygons=self.polygons,bridges=self.bridges,labels=self.labels,hits=self.hits,
             parked=self.parked,garages=self.garages,stations=self.metros,points=self.points,

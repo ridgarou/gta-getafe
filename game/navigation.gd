@@ -25,6 +25,9 @@ var spawn: Vector2
 var last_normal := Vector2.ZERO
 var river := Curve2D.new()
 var water_bounds: Rect2
+var water_cells := {}
+var lakes := []
+var lake_bounds := Rect2()
 var bank := 19.
 var docks := []
 var bridges := []
@@ -91,6 +94,20 @@ func build(source:Dictionary):
 		water_bounds=water_bounds.expand(point)
 	water_bounds=water_bounds.grow(50.)
 	_river_length=river.get_baked_length()
+	# Shortlist river sections for the thousands of proximity queries made by traffic.
+	# Long-distance GPS searches still use the full curve.
+	for i in range(1,river.point_count):
+		var a=river.get_point_position(i-1)
+		var b=river.get_point_position(i)
+		_distribute(water_cells,Rect2(a,b-a).abs().grow(bank+2.),64.,[a,b])
+	for area_data in data.get("lakes",[]):
+		var shore:=PackedVector2Array()
+		for q in area_data:shore.append(vec(q))
+		if shore.size()<3:continue
+		if lakes.is_empty():lake_bounds=Rect2(shore[0],Vector2.ZERO)
+		for p in shore:lake_bounds=lake_bounds.expand(p)
+		lakes.append(shore)
+	lake_bounds=lake_bounds.grow(1.)
 
 func _distribute(dict:Dictionary,r:Rect2,size:float,value):
 	for x in range(floori(r.position.x/size),floori(r.end.x/size)+1):
@@ -231,9 +248,37 @@ func on_pier(p:Vector2)->bool:
 		if depth>=12.91 and depth<35 and absf(d.cross(dock[1]))<=2.96:return true
 	return false
 
+func in_lake(p:Vector2)->bool:
+	if !lake_bounds.has_point(p):return false
+	for border in lakes:
+		if Geometry2D.is_point_in_polygon(p,border):return true
+	return false
+
+func in_channel(p:Vector2)->bool:
+	if !water_bounds.has_point(p):return false
+	var radius_squared=(bank-.37)**2
+	for section in water_cells.get(Vector2i((p/64.).floor()),[]):
+		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,section[0],section[1]))<radius_squared:
+			return true
+	return false
+
 func in_water(p:Vector2)->bool:
-	if not water_bounds.has_point(p) or on_bridge(p) or on_pier(p):return false
-	return p.distance_squared_to(river_point(p))<(bank-.37)**2
+	if lake_bounds.has_point(p):return in_lake(p)
+	return in_channel(p) and !on_bridge(p) and !on_pier(p)
+
+func lake_contact(p:Vector2,radius:float)->Vector2:
+	for border in lakes:
+		if !Geometry2D.is_point_in_polygon(p,border):continue
+		var point=p
+		var best=INF
+		for i in border.size():
+			var contact=Geometry2D.get_closest_point_to_segment(p,border[i-1],border[i])
+			var d=p.distance_squared_to(contact)
+			if d<best:
+				best=d
+				point=contact
+		return point+p.direction_to(point)*(radius+.01)
+	return p
 
 func ramp_height(p:Vector2)->float:
 	if not airfield.has_point(p):return -1.
@@ -266,7 +311,8 @@ func ground(p:Vector2)->float:
 		var deck=bridge_height(p)
 		if deck>=0:return deck
 		if on_pier(p):return .36
-		if p.distance_squared_to(river_point(p))<(bank-.37)**2:return .034
+		if in_channel(p):return .034
+	if lake_bounds.has_point(p) and in_lake(p):return .034
 	return .062
 
 func roof_at(p:Vector2)->float:
@@ -297,7 +343,9 @@ func resolve(p:Vector2,radius:float,bottom:float,allow_water:=false,_car:=false)
 		if d<.0000001:axis=rect.get_center().direction_to(contact)
 		elif inside:axis=-axis
 		p=contact+axis*(radius+.001)
-	if not allow_water and bottom<2. and in_water(p):
+	if not allow_water and bottom<2. and lake_bounds.has_point(p):
+		p=lake_contact(p,radius)
+	elif not allow_water and bottom<2. and in_water(p):
 		var center=river_point(p)
 		var normal=center.direction_to(p)
 		if normal.is_zero_approx():normal=tangent(p).orthogonal()
@@ -331,7 +379,7 @@ func camera_point(pivot:Vector3,wanted:Vector3)->Vector3:
 		if bad:break
 		valid=q
 	var p2=Vector2(pivot.x,pivot.z)
-	var below=water_bounds.has_point(p2) and pivot.y<5.4 and p2.distance_to(river_point(p2))<bank
+	var below=pivot.y<5.4 and in_channel(p2)
 	var edge=Vector2(valid.x,valid.z)
 	if below and bridge_height(edge)>1.:
 		valid.y=clampf(valid.y,.4,bridge_height(edge)-1.2)

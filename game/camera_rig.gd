@@ -56,8 +56,8 @@ func set_angle(angle:float):
 
 func cover(t:float):
 	# A slow dolly across the square, looking past the coupé towards the town hall.
-	var eye=Vector3(-70.54+sin(t*.119)*.26,1.32+sin(t*.176)*.074,-65.37+cos(t*.131)*.24)
-	var to=Vector3(-78.06,2.1,-58.72)
+	var eye=Vector3(-70.54+sin(t*.119)*.26,1.14+sin(t*.176)*.057,-65.37+cos(t*.131)*.24)
+	var to=Vector3(-77.73,1.93,-58.48)
 	look_at_from_position(eye,to)
 	fov=49.
 

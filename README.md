@@ -2,7 +2,7 @@
 
 **Una aventura de mundo abierto para Windows 11 de 64 bits.** Eres Álex y te quedan once encargos para sacar adelante el concierto de Radio 13. El primer recado empieza en la plaza del Ayuntamiento, junto a un deportivo naranja. Puedes seguir la historia o dejar el coche y salir a explorar.
 
-[Descargar la versión para Windows](https://github.com/ridgarou/gta-getafe/releases/latest) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
+[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/latest/download/GetafeK13-0.1.0-Windows-x64.zip) · [Versiones y sumas SHA-256](https://github.com/ridgarou/gta-getafe/releases/latest) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
 
 ![Menú del juego en la plaza del Ayuntamiento](docs/capturas/portada.png)
 
@@ -26,6 +26,11 @@ El juego es para una persona y funciona sin conexión. Requiere una GPU con sopo
 | --- | --- |
 | ![Basílica desde la explanada](docs/capturas/cerro.png) | ![Vista aérea del Cerro de los Ángeles](docs/capturas/pinar.png) |
 | **Cerro de los Ángeles** · Monumento y basílica | **Carretera al Cerro** · Pinar, ermita y convento |
+
+| | |
+| --- | --- |
+| ![Vista aérea del Coliseum](docs/capturas/coliseum.png) | ![La Magdalena desde la plaza](docs/capturas/catedral.png) |
+| **Getafe Norte** · Coliseum | **Centro** · Catedral de la Magdalena |
 
 - **32 zonas conectadas** mediante unos 893 km de juego entre calles, calzadas, caminos y vías de servicio. Incluye Perales del Río, El Bercial, Sector III, Getafe Norte, los polígonos, el Cerro de los Ángeles, tres puentes sobre el Manzanares y una base aérea ficticia.
 - **20 modelos conducibles** que incluyen bici, moto, turismos, deportivo, todoterreno, furgoneta, camión, autobús, vehículos de emergencias, carretilla elevadora, buggy, lancha, helicóptero y avioneta.
