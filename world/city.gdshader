@@ -3,6 +3,12 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D environment_image : filter_linear_mipmap, repeat_enable;
+uniform sampler2D ortho0 : filter_linear_mipmap, repeat_disable;
+uniform sampler2D ortho1 : filter_linear_mipmap, repeat_disable;
+vec3 survey(vec2 p){
+	vec2 uv=(p-vec2(-2830.,-3510.))/vec2(8335.,8070.);
+	return uv.x<1.? texture(ortho0,uv).rgb : texture(ortho1,uv-vec2(1.,0.)).rgb;
+}
 uniform float night : hint_range(0,1) = 0.0;
 uniform float clock = 0.0;
 uniform float wetness = 0.0;
@@ -182,6 +188,16 @@ void fragment(){
 	}else if(k==17){
 		c*=.81+.16*step(.3,fract(wall.x*2.8));
 		c*=.815+.344*material(wall*.17,4.).g;
+	}
+	// Keep the fictional aeroclub and sports pitches independent of aerial imagery.
+	if ((k==12 || k==6 || k==11) && wn.y>.92 && p.y<.001 &&
+		(g.x<310. || g.x>1272. || g.y<554. || g.y>2510.)){
+		vec3 ortho=survey(g);
+		float altitude=smoothstep(12.,109.,CAMERA_POSITION_WORLD.y-p.y);
+		float dist=smoothstep(52.,280.,length(CAMERA_POSITION_WORLD-p));
+		float blend=max(altitude,dist*.64);
+		vec3 tint=clamp(ortho*1.45+.32,vec3(.69),vec3(1.23));
+		c=mix(c*tint,ortho*(.88+.4*noise2(g*.022)),blend*.94);
 	}
 	c-=max(c-.72,vec3(0.))*.19*(1.-night);
 	ALBEDO=OUTPUT_IS_SRGB?max(c,vec3(0.)):pow(max(c,vec3(0.)),vec3(2.2));

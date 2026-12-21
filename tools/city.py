@@ -15,6 +15,7 @@ from landmarks import Frame
 from relief import Relief
 from sanctuary import build_cerro
 from districts import district_landmarks
+from civic import civic_landmarks
 from arenas import coliseum, ring
 from props import Catalogue
 
@@ -369,6 +370,7 @@ class City(Model):
             self.add('bench',x,.082,z,yaw)
         for i in range(5):self.add('bollard',-68.74-i*2.15,.077,-52.24+1.05*i,.13)
         district_landmarks(self)
+        civic_landmarks(self)
         coliseum(self)
         ring(self)
         f=Frame(self,580.,800.)
@@ -382,8 +384,7 @@ class City(Model):
         build_cerro(self)
         # Include the hand-built solids when placing vegetation, service signs and parking.
         self.walls=STRtree([Polygon(zip(p[::2],p[1::2])) for p,h in self.polygons])
-        self.points.extend([('star',-853,-875,'Hospital Universitario'),('star',361,-1601,'Universidad Carlos III'),
-                            ('star',-174,-590,'Teatro García Lorca')])
+        self.points.extend([('star',-853,-875,'Hospital Universitario'),('star',361,-1601,'Universidad Carlos III')])
 
 
     def side(self,point,offset=1.5,width=1.6,minimum=9,forward=False):

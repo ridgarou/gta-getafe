@@ -73,3 +73,10 @@ https://polyhaven.com/a/urban_street_04
 Motor, fuentes y otras bibliotecas
 Godot Engine, Barlow Condensed y Outfit. Véanse Godot-LICENSE.txt,
 Godot-COPYRIGHT.txt, Barlow-OFL.txt y Outfit-OFL.txt en esta carpeta.
+
+Vista aérea y terreno de la versión 0.2.0
+Obra derivada de PNOA, consulta 2026, CC BY 4.0 scne.es e ign.es.
+https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities
+https://creativecommons.org/licenses/by/4.0/
+Capa OI.OrthoimageCoverage. Mosaico, reducción de resolución, compresión y
+superposición con el callejero jugable. La pista del aeroclub es ficticia.

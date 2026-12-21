@@ -8,6 +8,7 @@ const SURFACES = ["asphalt_02","rectangular_paving","red_bricks_04","red_brick_0
 	"grass_ground","aerial_grass_rock","concrete_pavement_02","concrete_pavers_02",
 	"asphalt_02_n","red_bricks_04_n","rectangular_paving_n","bark"]
 var city_material = ShaderMaterial.new()
+var aerial:Array[Texture2D]=[]
 var reflection:Texture2D
 var tiles:Texture2DArray
 var foliage=ShaderMaterial.new()
@@ -98,6 +99,15 @@ func setup(metadata: Dictionary):
 	update_sun(17.25,0)
 	drawing=DisplayServer.get_name()!="headless"
 	if not drawing:return
+	for page in 2:
+		var photo=Image.new()
+		var status=photo.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://world/aerial%d.webp"%page))
+		if status!=OK:
+			push_error("Missing aerial page %d"%page)
+			return
+		photo.generate_mipmaps()
+		aerial.append(ImageTexture.create_from_image(photo))
+		city_material.set_shader_parameter("ortho%d"%page,aerial[page])
 	tiles=_array(SURFACES)
 	city_material.set_shader_parameter("surface_maps",tiles)
 	reflection=load("res://assets/materials/urban_street_04.hdr")
@@ -169,7 +179,7 @@ func _load_geometry(path: String, is_library: bool) -> Dictionary:
 	var f=FileAccess.open(path,FileAccess.READ)
 	assert(f!=null,path)
 	var magic=f.get_buffer(4).get_string_from_ascii()
-	assert(magic=="K13M")
+	assert(magic==("K13M" if is_library else "K13Z"))
 	var tile=f.get_32()
 	var count=f.get_32()
 	var library={}
@@ -216,7 +226,7 @@ func _instantiate(id:int):
 	if entry[2]<0:
 		city_file.seek(entry[3])
 		var node=MeshInstance3D.new()
-		node.mesh=_mesh(city_file.get_buffer(entry[4]).decompress(entry[5],FileAccess.COMPRESSION_DEFLATE))
+		node.mesh=_mesh(city_file.get_buffer(entry[4]).decompress(entry[5],FileAccess.COMPRESSION_ZSTD))
 		item=node
 	else:
 		props_file.seek(entry[3])

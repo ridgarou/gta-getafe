@@ -100,3 +100,26 @@ Para actualizar los datos desde las fuentes, descarga las entradas originales po
 | [Madrid, Geofabrik](https://download.geofabrik.de/europe/spain/madrid/madrid-latest.osm.pbf), 12/12/2026 | `python tools/extract_osm.py madrid-latest.osm.pbf` | `4fc9c39a53d765564540173f3082ed40f491ff03ff9a6f4dbd809bb7d2cf307f` |
 | [Edificios de Getafe](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/28/28065-GETAFE/A.ES.SDGC.BU.28065.zip) | `python tools/cadastre.py A.ES.SDGC.BU.28065.zip` | `ea960f1be188ae4ead79b8a8612604c8d079f06c56ebe7d9d434ab22733ecaa8` |
 | [MDT05 del Cerro, EPSG 25830](https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion25830_5&SUBSET=x%28441200,442500%29&SUBSET=y%284461500,4462800%29&FORMAT=GEOTIFFINT16) | `python tools/relief.py cerro.tif` | `004820edd7aa3df85958d9b0c122e63bec379db84636d0a75d9d28b8cfc87fba` |
+
+## El plano y las postales de la versión 0.2.0
+
+**M** abre el mapa sobre una fotografía aérea. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
+
+Pulsa **Tab** en el mapa para ver la lista de 28 lugares. Elige una miniatura con las flechas. Pulsa **Intro** para marcar la ruta o **F** para viajar directamente. Al llegar a pie pulsa **P**, mueve el ratón para encuadrar, ajusta el zoom con la rueda y pulsa **Espacio**. Con **C** alternas entre el encuadre de la postal y una vista de Álex. Los lugares elevados cuentan con un punto de llegada a ras de suelo.
+
+| | |
+| --- | --- |
+| ![Centro desde el aire](capturas/aerea.png) | ![Misma zona en el callejero](capturas/callejero.png) |
+| **Ortofoto del IGN** | **Callejero del juego** |
+| ![Fachada del Teatro García Lorca](capturas/lorca.png) | ![Patio del Hospitalillo de San José](capturas/patio.png) |
+| **Calle Ramón y Cajal** | **Hospitalillo de San José** |
+
+Los relieves de la fachada del teatro, el patio porticado, el edificio circular de la biblioteca y la entrada del conservatorio están hechos en 3D. Referencias visuales adicionales disponibles en [Getafe](https://es.wikipedia.org/wiki/Getafe), [Hospitalillo de San José](https://es.wikipedia.org/wiki/Hospitalillo_de_San_Jos%C3%A9), [Conservatorio Profesional de Música](https://www.comunidad.madrid/centros/conservatorio-profesional-musica-getafe) y [Hospital Universitario](https://www.comunidad.madrid/hospital/getafe/). El aspecto de los edificios comunes sigue siendo aproximado.
+
+### Reconstrucción opcional del plano
+
+Obra derivada de PNOA, consulta 2026, CC BY 4.0 scne.es e ign.es. El juego incluye el mosaico sin depender de un servidor. El terreno de fondo usa la misma fotografía en las vistas lejanas. Las zonas urbanas conservan los modelos y texturas de calle a corta distancia.
+
+Con GDAL (WEBP), curl y Python, ejecuta `python tools/pnoa.py /ruta/cache` para regenerar las dos páginas de 4096 × 4096 píxeles desde el [servicio WMS del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities). Las 32 peticiones usan la misma transformación de coordenadas que el extracto de OpenStreetMap. Las sumas originales están en [pnoa.sha256](../tools/data/pnoa.sha256). El proveedor puede actualizar el vuelo de referencia. Se puede verificar la proyección del callejero con `python tests/atlas.py` y Pillow.
+
+Para actualizar las miniaturas del mapa con el propio juego, ejecuta `godot --audio-driver Dummy --resolution 960x540 --script res://tests/postcards.gd -- /ruta/capturas --sheet` con una pantalla gráfica disponible.

@@ -13,6 +13,7 @@ const Progress=preload("res://game/progress.gd")
 const Sound=preload("res://game/sound.gd")
 const Effects=preload("res://game/effects.gd")
 const Interface=preload("res://game/interface.gd")
+const Guide=preload("res://game/guide.gd")
 const OUTFITS=["Kilómetro 13","Turquesa","Granate","Nocturna"]
 const WEATHER=["Despejado","Lluvia","Variable"]
 const START=Vector2(-75.91,-60.4)
@@ -99,6 +100,7 @@ var last_finished:=""
 var fresh_start:=true
 var photo_hud:=true
 var can_capture:=true
+var viewpoint:=-1
 var interactions:=[]
 var cancel_confirmation:=false
 
@@ -178,9 +180,10 @@ func set_state(next:String):
 	if state=="settings" and next!=state and !testing:progress.save_options(self)
 	if next in ["settings","help","confirm","credits"]:previous_menu=state
 	if next=="photo":
-		camera.photo_start()
+		camera.photo_start(self)
 		photo_hud=true
-	if next=="play" and state=="photo":camera.reset=true
+	if state=="photo" and next!="photo":
+		camera.photo_end(self)
 	state=next
 	aiming=false
 	jump_queued=false
@@ -380,7 +383,9 @@ func _refresh_hud():
 		if !visited.has(zone[0]):visited.append(zone[0])
 	var q=nav.near_street(p)
 	street=q.name if q.d<21. else "Getafe"
-	if hero.water or vehicle and vehicle.code=="boat":street="Río Manzanares"
+	if hero.water or vehicle and vehicle.code=="boat":
+		street="Los Lagos" if nav.in_lake(p) else "Río Manzanares"
+	viewpoint=Guide.nearest(p,13.) if !vehicle and !hero.water else -1
 	if zone[0]=="base" and q.d>14.:street="Aeroclub"
 	garage_near=-1
 	for i in nav.data.garages.size():
@@ -572,8 +577,9 @@ func travel(p:Vector2,name_text:String):
 		sfx.play("error")
 		return
 	var street_point=nav.near_street(p)
+	var view=Guide.nearest(p,.5)
 	var to=street_point.p+nav.lane(street_point.a,street_point.b).normalized()*(street_point.width+2.)
-	if nav.free_site(p,.51) and (p.distance_to(street_point.p)<68 or nav.airfield.has_point(p) or nav.on_pier(p)):to=p
+	if nav.free_site(p,.51) and (view>=0 or p.distance_to(street_point.p)<68 or nav.airfield.has_point(p) or nav.on_pier(p)):to=p
 	for v in traffic.all:
 		if v.flat().distance_to(p)>3.:continue
 		var goal=p+v.forward().rotated(PI*.5)*(v.spec.width*.5+1.02)
@@ -581,15 +587,20 @@ func travel(p:Vector2,name_text:String):
 			goal=nav.river_point(p)+nav.river_point(p).direction_to(p)*14.25
 		if nav.free_site(goal,.42):to=goal
 		break
-	if p.distance_to(nav.hill)<2.:to=Vector2(3933.,-449.)
+	if p.distance_to(nav.hill)<2.:
+		view=0
+		to=Guide.VIEWS[0][1]
 	warp(to,false)
-	# Arrive facing the monument across the forecourt, including in photo mode.
-	if hero.flat().distance_to(nav.hill)<52.:
-		var toward=hero.flat().direction_to(Vector2(3969.,-348.6))
-		camera.set_angle(atan2(-toward.x,-toward.y)+.206)
-		camera.tilt=-.137
+	if view>=0:
+		var aim:Vector3=Guide.VIEWS[view][3]
+		var toward=hero.flat().direction_to(Vector2(aim.x,aim.z))
+		camera.set_angle(atan2(-toward.x,-toward.y)+(.206 if view==0 else .046))
+		var dist=hero.flat().distance_to(Vector2(aim.x,aim.z))
+		camera.tilt=clampf(-atan2(aim.y-hero.position.y-1.6,maxf(3.,dist))*.76,-.161,.136)
 		hero.rotation.y=camera.yaw
 	hour=fposmod(hour+.44,24.)
+	city.update_sun(hour,sim_time,wetness)
+	update_route()
 	set_state("play")
 	notify_user("Viaje rápido   ·   "+name_text,"good")
 	sfx.play("open")
@@ -891,15 +902,20 @@ func next_radio():
 	sfx.play("click")
 
 func capture_photo():
-	if !can_capture or headless:return
+	if !can_capture or headless or state!="photo":return
 	can_capture=false
-	photo_hud=false
 	ui.queue_redraw()
 	await RenderingServer.frame_post_draw
-	var filename="Getafe_"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+".png"
-	var path="user://"+filename
-	var ok=get_viewport().get_texture().get_image().save_png(path)==OK
-	photo_hud=true
+	if state!="photo":
+		can_capture=true
+		return
+	var stem="Getafe_"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")
+	var filename=stem+".png"
+	var suffix=1
+	while FileAccess.file_exists("user://"+filename):
+		suffix+=1
+		filename=stem+"_%02d.png"%suffix
+	var ok=get_viewport().get_texture().get_image().save_png("user://"+filename)==OK
 	can_capture=true
 	if ok:notify_user("Foto guardada en GetafeK13   ·   "+filename,"good")
 	else:notify_user("Error al guardar la foto","danger")
@@ -935,6 +951,8 @@ func _input(event):
 			key={JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_Y:KEY_F,
 				JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,
 				JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_BACK:KEY_M}.get(event.button_index,0)
+		if state=="map" and event.button_index==JOY_BUTTON_RIGHT_SHOULDER:key=KEY_TAB
+		if state=="photo" and event.button_index==JOY_BUTTON_B:key=KEY_ESCAPE
 	if key==KEY_F11:
 		fullscreen=!fullscreen
 		apply_options()
@@ -946,6 +964,7 @@ func _input(event):
 		if key in [KEY_P,KEY_M]:back()
 		elif key in [KEY_SPACE,KEY_ENTER,KEY_F12]:capture_photo()
 		elif key==KEY_H:photo_hud=!photo_hud
+		elif key==KEY_C:camera.cycle_photo(self)
 		return
 	if state!="play":
 		ui.handle(event,key)

@@ -7,10 +7,10 @@ from mesh import GRASS, ROAD, FIELD, WATER, CEMENT, TILE
 def bake(m,root):
     W,H=6144,3072
     ss=2
-    l,t,r,b=BOUNDS
+    l,t,r,south=BOUNDS
     image=Image.new("RGB",(W*ss,H*ss),"#162e33")
     g=ImageDraw.Draw(image)
-    def pt(x,y):return round((x-l)/(r-l)*W*ss),round((y-t)/(b-t)*H*ss)
+    def pt(x,y):return round((x-l)/(r-l)*W*ss),round((y-t)/(south-t)*H*ss)
     def path(seq):return [pt(x,y) for x,y in seq]
     def width(w):return max(1,round(w*W*ss/(r-l)))
     def rect(f,c):g.rectangle((pt(*f[:2]),pt(*f[2:])),fill=c)

@@ -2,13 +2,13 @@
 
 **Una aventura de mundo abierto para Windows 11 de 64 bits.** Eres Álex y te quedan once encargos para sacar adelante el concierto de Radio 13. El primer recado empieza en la plaza del Ayuntamiento, junto a un deportivo naranja. Puedes seguir la historia o dejar el coche y salir a explorar.
 
-[**Descargar el ZIP de Windows 11 x64**](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.1.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
+[**Descargar el ZIP de Windows 11 x64**](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
 
 ![Menú del juego en la plaza del Ayuntamiento](docs/capturas/portada.png)
 
 ## Cómo empezar
 
-1. Descarga [el ZIP del juego](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.1.0-Windows-x64.zip) de 98,1 MiB y elige **Extraer todo** en el Explorador de Windows.
+1. Descarga [el ZIP del juego](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip) de 99,3 MiB y elige **Extraer todo** en el Explorador de Windows.
 2. En la carpeta extraída, abre `GetafeK13.exe`. No hace falta instalar Godot ni iniciar sesión.
 3. Pulsa **Intro** para jugar y **F** para subir al Furia GT. Acelera con **W**, gira a la izquierda con **A** hacia el primer arco y sigue el GPS amarillo hasta la universidad. Frena con **S** al llegar.
 4. Abre los encargos con **J**. Pulsa **Intro** sobre Historia para aceptar el siguiente capítulo o aplazar el que está activo.
@@ -16,6 +16,9 @@
 El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 están en la rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
 
 ## Dentro del juego
+**Nuevo en la versión 0.2.0** · Abre el mapa con **M** y alterna entre la fotografía aérea del IGN y el callejero con **O**. Pulsa **Tab** para elegir entre 28 [lugares con postales](docs/GETAFE.md). Usa **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
+
+![Centro de Getafe en la vista aérea](docs/capturas/aerea.png)
 
 | | |
 | --- | --- |
@@ -38,7 +41,7 @@ El juego es para una persona y funciona sin conexión. Requiere una GPU con sopo
 - Tráfico, peatones, robos de vehículos, golpes sin sangre, pintura, persecuciones con cinco niveles de alerta, detenciones y recuperación en el hospital.
 - Ciclo de día y noche, lluvia con cambios de agarre, tres emisoras con música original, vestuario, garaje, taller, cámaras en primera y tercera persona y modo foto.
 
-La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se basan en datos geográficos reales. El acceso al Cerro sigue el relieve del IGN. Se han adaptado anchos, alturas, cruces, recorridos y fachadas. El aeroclub tiene una distribución inventada. El proyecto es independiente y tiene su propia historia, personajes, arte y música. Esta primera versión cubre una selección de mecánicas del género. Los edificios se exploran por fuera. Las estaciones ofrecen viaje rápido.
+La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se basan en datos geográficos reales. El acceso al Cerro sigue el relieve del IGN. Se han adaptado anchos, alturas, cruces, recorridos y fachadas. El aeroclub tiene una distribución inventada. El proyecto es independiente y tiene su propia historia, personajes, arte y música. Esta versión cubre una selección de mecánicas del género. Los edificios se exploran por fuera y se puede recorrer el patio del Hospitalillo. Las estaciones ofrecen viaje rápido.
 
 ## Controles
 

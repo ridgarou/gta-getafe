@@ -5,3 +5,4 @@ networkx>=3.3,<4
 osmium>=4.0,<5
 pyproj>=3.6,<4
 pillow>=10
+zstandard>=0.23

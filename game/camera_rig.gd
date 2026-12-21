@@ -13,6 +13,13 @@ var reset:=true
 var photo_yaw:=0.
 var photo_tilt:=.15
 var photo_zoom:=6.
+var lens_origin:=Vector3.ZERO
+var lens_fov:=48.
+var lens_yaw:=0.
+var lens_tilt:=0.
+var lens:=false
+var portrait:=-1
+var saved_visibility:=true
 var mouse_free:=false
 var recoil:=0.
 
@@ -31,7 +38,10 @@ func switch_view():
 	reset=true
 
 func orbit(delta:Vector2,photo:bool):
-	if photo:
+	if photo and lens:
+		lens_yaw-=delta.x*.0028*sensitivity*lens_fov/48.
+		lens_tilt=clampf(lens_tilt+delta.y*.0028*sensitivity*lens_fov/48.,-1.51,1.51)
+	elif photo:
 		photo_yaw-=delta.x*.00415*sensitivity
 		photo_tilt=clampf(photo_tilt+delta.y*.003*sensitivity,-.19,1.49)
 	else:
@@ -40,13 +50,48 @@ func orbit(delta:Vector2,photo:bool):
 		look_idle=1.98
 
 func change_zoom(n:float,photo:bool):
-	if photo:photo_zoom=clampf(photo_zoom*pow(1.13,n),1.25,85.)
+	if photo and lens:lens_fov=clampf(lens_fov*pow(1.095,n),14.,87.)
+	elif photo:photo_zoom=clampf(photo_zoom*pow(1.13,n),1.25,85.)
 	else:zoom=clampf(zoom+.095*n,.66,1.55)
 
-func photo_start():
+func photo_start(game):
 	photo_yaw=yaw
 	photo_tilt=tilt
 	photo_zoom=6.9
+	saved_visibility=game.hero.visible
+	portrait=game.Guide.nearest(game.focus2(),13.) if !game.vehicle and !game.hero.water else -1
+	lens=portrait>=0 or mode==2
+	if portrait>=0:
+		var row=game.Guide.VIEWS[portrait]
+		lens_origin=row[2]
+		var dir=lens_origin.direction_to(row[3])
+		lens_yaw=atan2(-dir.x,-dir.z)
+		lens_tilt=-asin(dir.y)
+		lens_fov=row[4]
+	else:
+		lens_origin=game.focus3()+Vector3.UP*(.51 if game.hero.water else 1.65)
+		lens_yaw=yaw
+		lens_tilt=tilt
+		lens_fov=54.
+		if game.vehicle:
+			var radius=game.vehicle.spec.length*.51
+			lens_yaw=game.vehicle.rotation.y
+			var nose=Vector3(-sin(lens_yaw),0.,-cos(lens_yaw))*radius
+			lens_origin=game.nav.camera_point(lens_origin,lens_origin+nose)
+	_photo_visibility(game)
+
+func _photo_visibility(game):
+	game.hero.visible=!lens and (!game.vehicle or game.vehicle.drive_type=="two")
+	game.city.update_detail(lens_origin if lens else game.focus3())
+
+func cycle_photo(game):
+	lens=!lens
+	_photo_visibility(game)
+
+func photo_end(game):
+	game.hero.visible=saved_visibility
+	game.city.update_detail(game.focus3())
+	reset=true
 
 func set_angle(angle:float):
 	yaw=angle
@@ -66,6 +111,16 @@ func update(game,dt:float):
 	var car=game.vehicle
 	var center:Vector3=game.focus3()
 	if game.state=="photo":
+		if game.pad:
+			var axis=Vector2(game.stick(JOY_AXIS_RIGHT_X),game.stick(JOY_AXIS_RIGHT_Y))
+			if axis.length()>.1:orbit(axis*dt*810.,true)
+			var scroll=game.stick(JOY_AXIS_TRIGGER_LEFT)-game.stick(JOY_AXIS_TRIGGER_RIGHT)
+			if absf(scroll)>.1:change_zoom(scroll*dt*14.,true)
+		if lens:
+			var direction=Vector3(-sin(lens_yaw)*cos(lens_tilt),-sin(lens_tilt),-cos(lens_yaw)*cos(lens_tilt))
+			look_at_from_position(lens_origin,lens_origin+direction)
+			fov=lens_fov
+			return
 		var target=center+Vector3.UP*(.88 if car else 1.04)
 		var offset=Vector3(sin(photo_yaw)*cos(photo_tilt),sin(photo_tilt),cos(photo_yaw)*cos(photo_tilt))*photo_zoom
 		var point=game.nav.camera_point(target,target+offset)

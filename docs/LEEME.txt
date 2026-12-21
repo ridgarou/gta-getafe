@@ -1,5 +1,5 @@
 GETAFE · KILÓMETRO 13
-Versión 0.1.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
+Versión 0.2.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
 
 ARRANQUE
 Extrae el ZIP completo y abre GetafeK13.exe. No hay instalador. Usa Intro
@@ -19,6 +19,13 @@ trazar una ruta de color turquesa. Supr devuelve el GPS al encargo.
 Con F en el mapa viajas a pie al lugar marcado. Se conserva el vehículo
 en el lugar donde lo dejaste durante esa sesión. Las persecuciones y
 las pruebas cronometradas en marcha impiden el viaje rápido.
+
+LUGARES Y POSTALES
+Pulsa M y luego Tab para ver los lugares. Con las flechas elige una
+vista, con Intro marca la ruta o pulsa F para llegar a pie. La tecla O
+alterna la vista aérea con el callejero. Acerca el mapa con la rueda.
+Al llegar pulsa P para abrir la postal, C para cambiar de cámara y
+Espacio para guardar una foto sin los indicadores del juego.
 
 EXCURSIÓN AL CERRO
 Con M elige Cerro de los Ángeles en el listado de zonas. Marca el destino

@@ -6,6 +6,12 @@ const LAND=Color("17323b")
 const PAGES=[preload("res://world/atlas0.png"),preload("res://world/atlas1.png")]
 const OVERVIEW=.054
 const HOME=Vector2(2240,216)
+enum {ZONES,PLACES,SHOPS,TRANSIT,TAPES}
+const LAYERS=["Zonas","Lugares","Talleres","Transporte","Casetes"]
+var aerial:=true
+var street_center=Vector2.INF
+var street_scale:=0.
+var names=[]
 var full:=false
 var center=Vector2.ZERO
 var mag:=1.
@@ -15,6 +21,7 @@ var selected_point=Vector2.INF
 var selected_name:=""
 var selected_area:=""
 var show_layers:=0
+var preview:=-1
 var drag:=false
 var moved:=false
 var drag_start:Vector2
@@ -41,7 +48,8 @@ func use(big:bool):
 		mag=OVERVIEW*zoom
 		turn=0.
 		drag=false
-		show_layers=0
+		show_layers=ZONES
+		preview=-1
 		selected_point=g.waypoint if g.waypoint!=Vector2.INF else g.focus2()
 		selected_name=g.destination_name if g.waypoint!=Vector2.INF else g.zone[1]
 		selected_area=g.zone[0]
@@ -89,6 +97,34 @@ func select_pos(local:Vector2):
 	selected_name=title if title!="Punto marcado" else g.nav.near_street(p).name
 	g.waypoint_to(p,selected_name)
 
+func _places(occupied:Array,viewport:Rect2):
+	# Reserve the focused label first so close groups remain usable at city scale.
+	var order=range(g.Guide.VIEWS.size())
+	if preview>=0:
+		order.erase(preview)
+		order.push_front(preview)
+	for id in order:
+		var row=g.Guide.VIEWS[id]
+		var loc=project(row[1])
+		if !viewport.grow(-8.).has_point(loc):continue
+		var active=id==preview
+		var near=false
+		for other in pickables:
+			if other[0].distance_to(loc)<18.:
+				near=true
+				break
+		if near:continue
+		var c=HONEY if active else PAPER
+		if active:draw_arc(loc,17.,0.,TAU,36,HONEY,2.1,true)
+		dot(loc,12. if active else 10.,HONEY if active else INK)
+		symbol("photo",loc,7. if active else 6.1,INK if active else MINT)
+		occupied.append(Rect2(loc-Vector2(11,11),Vector2(22,22)))
+		pickables.append([loc,row[1],row[0]])
+		var fs=17 if active else 14
+		var half=text_width(row[0],bold,fs)*.5+11
+		var label=Vector2(clampf(loc.x,half,size.x-half),loc.y+(-28 if loc.y>38 else 29))
+		label_text(row[0],label,bold,fs,c,occupied,active)
+
 func label_text(value:String,loc:Vector2,font_face:Font,fs:int,col:Color,occupied:Array,required:=false)->bool:
 	var extent=font_face.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 	for delta in [Vector2.ZERO,Vector2(0,-17),Vector2(0,17),Vector2(-28,0),Vector2(28,0),Vector2(-23,19),Vector2(23,-19)]:
@@ -104,6 +140,32 @@ func label_text(value:String,loc:Vector2,font_face:Font,fs:int,col:Color,occupie
 			return true
 	return false
 
+func _streets(occupied:Array):
+	if mag!=street_scale or center.distance_to(street_center)*mag>64.:
+		street_center=center
+		street_scale=mag
+		names.clear()
+		var visited={}
+		var edges=g.nav.near_edges(center,670./mag)
+		edges.sort_custom(func(a,b):return g.nav.nodes[a[0]].distance_squared_to(center)<g.nav.nodes[b[0]].distance_squared_to(center))
+		for e in edges:
+			if visited.has(e[3]) or e[3] in ["","Vía urbana","Zona peatonal","Vía de servicio","Camino rural"]:continue
+			var a=g.nav.nodes[e[0]]
+			var b=g.nav.nodes[e[1]]
+			if a.distance_to(b)*mag<20.:continue
+			var label=e[3].replace("Calle ","C/ ").replace("Avenida ","Av. ").replace("Paseo ","P.º ")
+			names.append([label,(a+b)*.5])
+			visited[e[3]]=true
+			if names.size()>=90:break
+	var shown=0
+	for entry in names:
+		var loc=project(entry[1])
+		if !Rect2(Vector2(24,16),size-Vector2(48,32)).has_point(loc):continue
+		if label_text(entry[0],loc,bold,14,Color("fff3d3"),occupied):
+			occupied.append(Rect2(loc-Vector2(72,29),Vector2(144,58)))
+			shown+=1
+			if shown>=21:break
+
 func _draw():
 	if !g or !g.booted:return
 	var p=g.focus2()
@@ -114,9 +176,17 @@ func _draw():
 	draw_set_transform(project(g.nav.bounds.position),turn,scale2)
 	var w=g.nav.bounds.size.x*.5
 	for page in range(2):
-		draw_texture_rect(PAGES[page],Rect2(w*page,0,w,g.nav.bounds.size.y),false)
+		var area=Rect2(w*page,0,w,g.nav.bounds.size.y)
+		if full and aerial and g.city.aerial.size()==2:
+			draw_texture_rect(g.city.aerial[page],area,false,Color(.83,.88,.92))
+			draw_texture_rect(PAGES[page],area,false,Color(1.,1.,1.,.12))
+			if page==0:
+				var base=Rect2(g.nav.airfield.position-g.nav.bounds.position,g.nav.airfield.size)
+				var factor=Vector2(PAGES[0].get_size())/area.size
+				draw_texture_rect_region(PAGES[0],base,Rect2(base.position*factor,base.size*factor),Color(1.,1.,1.,.43))
+		else:draw_texture_rect(PAGES[page],area,false)
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-	var occupied=[Rect2(10,10,148,38),Rect2(size.x-124,size.y-52,109,38),Rect2(size.x-57,4,50,53)]
+	var occupied=[Rect2(10,size.y-45,658,41),Rect2(10,10,148,38),Rect2(size.x-124,size.y-52,109,38),Rect2(size.x-57,4,50,53)]
 	if g.route.size()>1:
 		var path=PackedVector2Array()
 		path.append(project(p))
@@ -128,20 +198,21 @@ func _draw():
 		var loc=project(q)
 		if !viewport.grow(-7.).has_point(loc):continue
 		var code=place[0]
-		if full and (show_layers==1 and code!="garage" or show_layers==2 and code not in ["air","dock","metro","jump"]):continue
-		if full and show_layers==0 and zoom<3.12 and code not in ["garage","air","dock"]:continue
-		if full and show_layers==0 and zoom<1.82 and code=="garage":continue
-		if full and show_layers==3:continue
+		if full and (show_layers==SHOPS and code!="garage" or show_layers==TRANSIT and code not in ["air","dock","metro","jump"]):continue
+		if full and show_layers==ZONES and zoom<3.12 and code not in ["garage","air","dock"]:continue
+		if full and show_layers==ZONES and zoom<1.82 and code=="garage":continue
+		if full and show_layers in [TAPES,PLACES]:continue
 		var target_color=MINT if code=="garage" else Color("8ed8fd") if code in ["air","dock","metro"] else Color("f5dabd")
 		dot(loc,9 if full else 8,INK)
 		symbol({"metro":"travel","dock":"pin","jump":"flag"}.get(code,code),loc,6 if full else 5.56,target_color)
 		if full:
 			pickables.append([loc,q,place[3]])
 			occupied.append(Rect2(loc-Vector2(9,9),Vector2(18,18)))
-			if zoom>6 or show_layers in [1,2]:
+			if zoom>6 or show_layers in [SHOPS,TRANSIT]:
 				label_text(place[3],loc+Vector2(0,-20),bold,13,PAPER,occupied)
+	if full and show_layers==PLACES:_places(occupied,viewport)
 	for entry in g.jobs.badges:
-		if g.jobs.collected.has(entry[2]) or full and show_layers!=3:continue
+		if g.jobs.collected.has(entry[2]) or full and show_layers!=TAPES:continue
 		var point=project(entry[0])
 		if !viewport.grow(-7.).has_point(point):continue
 		dot(point,9,INK)
@@ -151,6 +222,7 @@ func _draw():
 		var titles=g.nav.data.areas.duplicate()
 		if g.nav.zones.has(selected_area):titles.push_front(g.nav.zones[selected_area])
 		for j in titles.size():
+			if show_layers==PLACES:break
 			var z=titles[j]
 			if j>0 and z[0]==selected_area:continue
 			if zoom<=1.55 and j>0 and z[0] in ["kelvinator","adaro","roson","mezquitas","ampliacion","casar"]:continue
@@ -163,9 +235,10 @@ func _draw():
 			var fs=14 if zoom<1.65 else 16 if zoom<3.2 else 17
 			if show_layers!=0:fs-=2
 			var c=HONEY if selected_area==z[0] else PAPER if show_layers==0 else LIGHT
-			if j==0 or loc.distance_to(project(p))<15.:loc.y-=23
-			if label_text(label.to_upper(),loc,face,fs,c,occupied,j==0) and show_layers==0:
+			if j==0 or loc.distance_to(project(p))<15.:loc.y-=42 if zoom>5.5 else 23
+			if label_text(label.to_upper(),loc,face,fs,c,occupied,j==0 and zoom<5.5) and show_layers==0:
 				pickables.append([loc,q,label])
+		if zoom>5.5:_streets(occupied)
 		if selected_point!=Vector2.INF:
 			var q=project(selected_point)
 			draw_arc(q,14.,0.,TAU,32,MINT,2.,true)
@@ -194,10 +267,10 @@ func _draw():
 	triangle(avatar,5.53,heading,MINT)
 	if full:
 		panel(15,14,144,32,Color("061525dc"),6.)
-		txt("GETAFE  ·  28901",29,36,16,MINT,BLOCK)
+		txt("VISTA AÉREA" if aerial else "CALLEJERO",29,36,16,MINT,BLOCK)
 		panel(size.x-119,size.y-48,103,34,Color("061525ce"),6)
-		panel(15,size.y-33,349,23,Color("061525dc"),4)
-		txt("© OpenStreetMap contributors  ·  openstreetmap.org/copyright",23,size.y-17,12,PAPER,bold)
+		panel(15,size.y-33,633 if aerial else 358,23,Color("061525dc"),4)
+		txt("© OpenStreetMap contributors  ·  openstreetmap.org/copyright"+("   /   Obra derivada de PNOA 2026 · CC BY 4.0 scne.es" if aerial else ""),23,size.y-17,12,PAPER,bold)
 		var len_scale=(50. if mag>1. else 100. if mag>.41 else 250. if mag>.16 else 500. if mag>.081 else 1000.)*mag
 		line(Vector2(size.x-108,size.y-25),Vector2(size.x-108+minf(len_scale,82.),size.y-25),PAPER,2.)
 		txt(fmt_dist(minf(len_scale,82.)/mag),size.x-26,size.y-29,13,PAPER,BLOCK,2)

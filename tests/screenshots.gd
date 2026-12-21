@@ -62,6 +62,16 @@ func start():
 		game.set_state(view)
 		game.msg_time=0.
 		await snap(view)
+		if view=="map":
+			game.ui.chart.center=Vector2(-45,-270)
+			game.ui.chart.zoom=16.
+			await snap("centro")
+			game.ui.chart.aerial=false
+			await snap("plano")
+			game.ui.chart.use(true)
+			game.ui.chart.aerial=true
+			game.ui._filter()
+			await snap("lugares")
 	game.set_state("play")
 	game.warp(Vector2(35,-234),true)
 	game.vehicle.rotation.y=-.656
@@ -117,6 +127,10 @@ func start():
 	game._exit(true)
 	game.hour=16.09
 	game.travel(Vector2(3956.,-414.),"Cerro de los Ángeles")
+	game.set_state("photo")
+	game.msg_time=0.
+	await snap("postal")
+	game.back()
 	game.city.update_sun(game.hour,game.sim_time)
 	game.traffic.refresh(game.focus2(),true)
 	game._refresh_hud()

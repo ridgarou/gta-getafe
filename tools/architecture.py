@@ -8,6 +8,7 @@ from shapely.ops import split
 from landmarks import Frame
 from stations import RAIL_FOOTPRINTS
 from campus import ACADEMIC
+from civic import CIVIC, replaces_volume
 
 # Materials modulate photographic surface samples rather than painting the brickwork.
 SHOPS=[('CAFÉ SUR','b94136'),('LIBRERÍA','28506c'),('LAS CAÑAS','145849'),('FARMACIA +','148660'),
@@ -23,7 +24,7 @@ BRICKWALL=['da9b7c','cb7b5d','cc8a6c','c97860','e39b75','d48565','b36352','ca8c6
 NEW=['d2cabc','dbd2c3','d8cfc0','cfc6ba','ce9e86','e5d7c0','cabeb2','dfdbd2']
 COVER=['b0795c','a46752','ae6a55','9e614c','b36e53','aa6957']
 GRAY=['aea69b','999795','928c86','b4b1a6']
-UNIQUE={839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC
+UNIQUE={839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC|CIVIC
 
 
 def shapes(poly):
@@ -162,6 +163,7 @@ def buildings(m):
         kind=t.get('building','')
         if k in UNIQUE or len(p)<3 or kind in ['no','roof','greenhouse','canopy','construction','ruins']:continue
         poly=Polygon(p)
+        if replaces_volume(k,poly):continue
         if not poly.is_valid:poly=poly.buffer(0)
         if poly.area<10 or poly.area>89000 or not CROP.intersects(poly):continue
         poly=poly.simplify(.271)

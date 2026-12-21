@@ -1,6 +1,7 @@
 """Geometry compiler for Kilómetro 13. Coordinates are metres, +x east, +z south."""
 import math
 import struct
+import zstandard
 import zlib
 from collections import defaultdict
 from functools import lru_cache
@@ -50,12 +51,12 @@ class Buffer:
         self.cols.extend(struct.pack('<4f',*rgb(c),style/255)*l)
         self.count+=l
 
-    def serialize(self):
+    def serialize(self,compress=zlib.compress):
         raw=bytearray()
         for kind,buf,width in [(36,self.pts,12),(36,self.nrms,12),(37,self.cols,16),(35,self.uvs,8),(30,self.idx,4)]:
             raw.extend(PACK(kind,len(buf)//width))
             raw.extend(buf)
-        return len(raw),zlib.compress(raw,5)
+        return len(raw),compress(raw)
 
 def quad_uv(w,h):
     return (0,0,w,0,w,h,0,h)
@@ -139,10 +140,12 @@ class Model:
 
     def serialize(self,path):
         with open(path,'wb') as f:
-            f.write(b'K13M')
+            city=path.name=="city.k13"
+            compressor=zstandard.ZstdCompressor(level=18).compress if city else zlib.compress
+            f.write(b"K13Z" if city else b"K13M")
             f.write(struct.pack('<II',self.tile_size,len(self.buffers)))
             for (x,z,level),b in sorted(self.buffers.items()):
-                n,blob=b.serialize()
+                n,blob=b.serialize(compressor)
                 f.write(struct.pack('<iiiII',x,z,level,n,len(blob)))
                 f.write(blob)
         print(f'{path} | {sum(b.count for b in self.buffers.values()):,} vertices | {len(self.buffers)} batches')

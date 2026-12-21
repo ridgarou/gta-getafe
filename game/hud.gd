@@ -179,6 +179,8 @@ func _hint():
 		primary=[["Y" if g.pad else "F",label]]
 	elif g.garage_near>=0:primary=[["B" if g.pad else "E","Abrir taller"]]
 	elif g.station_near>=0:primary=[["B" if g.pad else "E","Viaje rápido"]]
+	elif g.viewpoint>=0 and !g.vehicle and !g.pad:
+		primary=[["P","Postal   ·   "+g.Guide.VIEWS[g.viewpoint][0]]]
 	elif g.vehicle and g.vehicle.drive_type=="air":
 		primary=[["W","Acelerar"],["ESPACIO","Subir"],["CTRL","Bajar"]]
 	elif g.vehicle and g.vehicle.code=="boat":primary=[["W A S D","Navegar"],["F","Desembarcar"]]

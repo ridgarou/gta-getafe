@@ -30,7 +30,9 @@ const SETTING_HELP=[
 var selection_id:=""
 var selected_data=null
 var map_area:=0
-var map_filter:=0
+var map_filter:=Chart.ZONES
+var postcards:ImageTexture
+var browse_postcards:=false
 var paint_preview:=0
 var dealer_list=[]
 var showing_resume:=false
@@ -62,7 +64,8 @@ func change(mode:String):
 		chart.use(mode=="map")
 	else:chart.hide()
 	if mode=="map":
-		map_filter=0
+		map_filter=Chart.ZONES
+		browse_postcards=false
 		map_area=g.nav.data.areas.find(g.zone)
 		scroll=clampi(map_area-3,0,g.nav.data.areas.size()-9)
 		selected=map_area-scroll
@@ -84,16 +87,22 @@ func _draw():
 		hud()
 		return
 	if g.state=="photo":
+		# Suppress feedback as well as the controls in the frame sent to disk.
+		if !g.can_capture:return
 		if g.photo_hud:
-			panel(44,37,206,44,Color("07141edc"))
+			var scene_name="MODO FOTO"
+			if g.camera.lens:
+				scene_name="POSTAL   /   "+g.Guide.VIEWS[g.camera.portrait][0].to_upper() if g.camera.portrait>=0 else "VISTA LIBRE"
+			panel(44,37,text_width(scene_name,BLOCK,23)+78,44,Color("07141edc"))
 			symbol("photo",Vector2(70,59),13.,HONEY)
-			txt("MODO FOTO",94,67,23,PAPER,BLOCK)
-			round_box(284,733,872,49,Color("07141ee6"))
-			var x=cap(306,764,"RATÓN","Orbitar")
-			x=cap(x,764,"RUEDA","Zoom")
-			x=cap(x,764,"ESPACIO","Guardar foto")
-			x=cap(x,764,"H","Ocultar controles")
-			cap(x,764,"ESC","Volver")
+			txt(scene_name,94,67,23,PAPER,BLOCK)
+			round_box(235,733,970,49,Color("07141ee6"))
+			var x=cap(257,764,"RS" if g.pad else "RATÓN","Mirar" if g.camera.lens else "Orbitar")
+			x=cap(x,764,"LT / RT" if g.pad else "RUEDA","Zoom")
+			x=cap(x,764,"↓" if g.pad else "C","Con Álex" if g.camera.lens and !g.vehicle else "Exterior" if g.camera.lens else "Postal" if g.camera.portrait>=0 else "Vista libre")
+			x=cap(x,764,"A" if g.pad else "ESPACIO","Guardar foto")
+			x=cap(x,764,"←" if g.pad else "H","Ocultar controles")
+			cap(x,764,"B" if g.pad else "ESC","Volver")
 		feedback()
 		return
 	draw_texture_rect(cover if g.state=="title" else muted if g.state in ["pause","phone"] else shade,Rect2(0,0,W,H),false)
@@ -174,7 +183,7 @@ func _title():
 	else:
 		var end=cap(x,y2,"INTRO","Aceptar")
 		cap(end,y2,"↑ ↓","Elegir")
-	txt("K13   /   V. 0.1.0",1373,765,15,ink(PAPER,.85),display,2)
+	txt("K13   /   V. 0.2.0",1373,765,15,ink(PAPER,.85),display,2)
 	bg(1331,741,43,3,HONEY)
 
 func _pause():
@@ -275,7 +284,7 @@ func _help():
 	button(1174,746,211,44,"Volver","back",null,"exit")
 
 func _credits():
-	header("CRÉDITOS","Getafe · Kilómetro 13    /    Edición 0.1.0")
+	header("CRÉDITOS","Getafe · Kilómetro 13    /    Edición 0.2.0")
 	panel(54,154,1332,536,PANEL)
 	txt("KILÓMETRO 13",88,245,80,PAPER,SPEED)
 	paragraph("Mundo abierto ambientado en Getafe. Los personajes, la historia, los vehículos y el aeroclub son ficticios.",91,289,782,22,LIGHT,med,7)
@@ -453,38 +462,76 @@ func _wardrobe():
 		txt("EQUIPADO" if g.hero.costume==i else "PONER" if g.outfits.has(i) else "140 €",x+158,553,21,MINT,BLOCK,1)
 	button(1082,659,301,52,"Volver","play",null,"exit")
 
+func list_capacity()->int:
+	return 5 if g.state=="map" and map_filter==Chart.PLACES else 9
+
+func _show_view(index:int):
+	browse_postcards=true
+	chart.preview=clampi(index,0,g.Guide.VIEWS.size()-1)
+	var point=g.Guide.VIEWS[chart.preview][1]
+	if !Rect2(Vector2(84,74),chart.size-Vector2(168,148)).has_point(chart.project(point)):
+		chart.center=point
+	chart.limit()
+
+func _postcard():
+	if !postcards and !g.headless and FileAccess.file_exists(g.Guide.SHEET):
+		var im=Image.new()
+		if im.load_jpg_from_buffer(FileAccess.get_file_as_bytes(g.Guide.SHEET))==OK:
+			im.generate_mipmaps()
+			postcards=ImageTexture.create_from_image(im)
+	var index=clampi(chart.preview,0,g.Guide.VIEWS.size()-1)
+	var card=Rect2(68,425,307,172.6875)
+	draw_rect(card,INK)
+	if postcards:draw_texture_rect_region(postcards,card,g.Guide.thumbnail(index))
+	panel(76,434,88,26,Color("061525e8"),5.)
+	symbol("photo",Vector2(91,447),8.,MINT)
+	txt("%02d / %02d"%[index+1,g.Guide.VIEWS.size()],108,452,15,PAPER,BLOCK)
+
 func _map():
-	header("MAPA","Selecciona un punto o una zona. Arrastra para mover el plano.")
+	var guide=map_filter==Chart.PLACES
+	header("MAPA","Elige una vista. Intro marca la ruta, F viaja y P abre la cámara al llegar." if guide else "Selecciona un punto o una zona. Arrastra para mover el plano.")
 	draw_rect(Chart.FULL.grow(3.),Color("7896a0a9"),false,1.5)
 	panel(53,144,337,593,PANEL)
-	txt(["ZONAS","TALLERES","TRANSPORTE","CASETES"][map_filter],74,182,21,MINT,display)
+	txt(Chart.LAYERS[map_filter].to_upper(),74,182,21,MINT,display)
 	var map_rows=_map_rows()
-	txt("%02d"%[map_rows.size()],363,182,20,LIGHT,BLOCK,2)
 	var n=map_rows.size()
+	var visible_count=list_capacity()
 	cur_list_count=n
-	scroll=clampi(scroll,0,maxi(0,n-9))
-	for i in mini(n-scroll,9):
+	scroll=clampi(scroll,0,maxi(0,n-visible_count))
+	txt("%02d / %02d"%[mini(n,scroll+mini(visible_count,selected+1)),n],363,182,20,LIGHT,BLOCK,2)
+	for i in mini(n-scroll,visible_count):
 		var row=map_rows[i+scroll]
 		button(63,198+44*i,313,39,row[0],"map_point",row,"","",row[1].distance_to(chart.selected_point)<.51)
+	if n>visible_count:
+		var track=44.*visible_count-5.
+		bg(381,198,3,track,LINE)
+		bg(381,198+track*scroll/n,3,track*visible_count/n,MINT)
+	elif n==0:txt("Colección completa",74,236,19,HONEY,bold)
+	if guide:_postcard()
 	bg(74,608,291,1,LINE)
-	fit(chart.selected_name,74,639,20,284,PAPER,bold)
-	txt("CAPA    /    "+str(map_filter+1)+" DE 4",75,663,14,FADE,display)
+	var label=g.Guide.VIEWS[chart.preview][0] if guide and browse_postcards and chart.preview>=0 else chart.selected_name
+	fit(label,74,639,20,284,PAPER,bold)
+	txt("CAPA    /    %d DE %d"%[map_filter+1,Chart.LAYERS.size()],75,663,14,FADE,display)
 	button(67,678,141,42,"Capa","filter")
 	button(222,678,151,42,"Viajar","go",null,"travel")
 	button(1174,746,211,44,"Volver","back",null,"exit")
-	txt("TAB   ·   Cambiar capa",894,777,16,LIGHT,bold)
+	var upcoming=Chart.LAYERS[(map_filter+1)%Chart.LAYERS.size()]
+	cap(687,777,"O","Callejero" if chart.aerial else "Vista aérea",PAPER)
+	cap(894,777,"RB" if g.pad else "TAB","Ver "+upcoming.to_lower(),MINT)
 
 func _map_rows():
 	var rows=[]
-	if map_filter==0:
+	if map_filter==Chart.ZONES:
 		for area in g.nav.data.areas:rows.append([area[1],Vector2(area[2],area[3])])
-	if map_filter in [1,2]:
+	if map_filter==Chart.PLACES:
+		for view in g.Guide.VIEWS:rows.append([view[0],view[1]])
+	if map_filter in [Chart.SHOPS,Chart.TRANSIT]:
 		for v in g.nav.data.points:
-			if map_filter==1 and v[0]!="garage":continue
-			if map_filter==2 and v[0] not in ["metro","dock","air","jump"]:continue
+			if map_filter==Chart.SHOPS and v[0]!="garage":continue
+			if map_filter==Chart.TRANSIT and v[0] not in ["metro","dock","air","jump"]:continue
 			var loc=Vector2(v[1],v[2])
-			rows.append([g.nav.area(loc)[1] if map_filter==1 else v[3]+" · "+g.nav.area(loc)[1],loc])
-	if map_filter==3:
+			rows.append([g.nav.area(loc)[1] if map_filter==Chart.SHOPS else v[3]+" · "+g.nav.area(loc)[1],loc])
+	if map_filter==Chart.TAPES:
 		for entry in g.jobs.badges:
 			if !g.jobs.collected.has(entry[2]):rows.append([entry[1],entry[0]])
 	return rows
@@ -548,25 +595,21 @@ func _activate(id:int,d:=1):
 			g.travel(Vector2(z[2],z[3]),z[1])
 		"paint","outfit":g.customize(action,int(value))
 		"tune","fix":g.customize(action)
-		"filter":
-			map_filter=posmod(map_filter+d,4)
-			chart.show_layers=map_filter
-			scroll=0
-			selected=0
-			mouse_nav=false
+		"filter":_filter(d)
 		"map_point":
+			if map_filter==Chart.PLACES:_show_view(scroll+id)
 			chart.selected_point=value[1]
 			chart.selected_name=value[0]
 			chart.selected_area=g.nav.area(value[1])[0]
 			if chart.zoom>1.12:chart.center=value[1]
 			g.waypoint_to(value[1],value[0])
-		"go":g.travel(chart.selected_point,chart.selected_name)
+		"go":_map_travel()
 		_:g.set_state(action)
 
 func _move(delta:int):
 	if items.is_empty():return
 	mouse_nav=false
-	var seen=mini(9,cur_list_count)
+	var seen=mini(list_capacity(),cur_list_count)
 	var target=selected+delta
 	if selected<seen and target>=seen and scroll+seen<cur_list_count:
 		scroll+=1
@@ -575,9 +618,11 @@ func _move(delta:int):
 		scroll-=1
 		selected=0
 	else:selected=posmod(target,items.size())
+	if g.state=="map" and map_filter==Chart.PLACES and selected<seen:_show_view(scroll+selected)
 	g.sfx.play("click",.24,1.27)
 
 func _clear_gps():
+	browse_postcards=false
 	g.waypoint=Vector2.INF
 	g.destination_name=""
 	chart.selected_point=g.focus2()
@@ -586,11 +631,23 @@ func _clear_gps():
 	g.update_route()
 	g.notify_user("GPS restablecido")
 
-func _filter():
-	map_filter=(map_filter+1)%4
+func _filter(d:=1):
+	map_filter=posmod(map_filter+d,Chart.LAYERS.size())
 	chart.show_layers=map_filter
 	scroll=0
 	selected=0
+	mouse_nav=false
+	browse_postcards=false
+	chart.preview=-1
+	if map_filter==Chart.PLACES:_show_view(0)
+	items.clear()
+	queue_redraw()
+
+func _map_travel():
+	if map_filter==Chart.PLACES and browse_postcards and chart.preview>=0:
+		var row=g.Guide.VIEWS[chart.preview]
+		g.travel(row[1],row[0])
+	else:g.travel(chart.selected_point,chart.selected_name)
 
 func handle(event,key):
 	if event is InputEventMouse:
@@ -605,7 +662,15 @@ func handle(event,key):
 				return
 			if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and !event.pressed and chart.drag:
 				chart.drag=false
-				if !chart.moved and chart.over_map(cursor):chart.select_pos(local)
+				if !chart.moved and chart.over_map(cursor):
+					chart.select_pos(local)
+					if map_filter==Chart.PLACES:
+						var view=g.Guide.nearest(chart.selected_point,.5)
+						browse_postcards=view>=0
+						if view>=0:
+							scroll=clampi(view-2,0,g.Guide.VIEWS.size()-list_capacity())
+							selected=view-scroll
+							_show_view(view)
 				return
 			if chart.over_map(cursor) and event is InputEventMouseButton and event.pressed:
 				match event.button_index:
@@ -628,6 +693,7 @@ func handle(event,key):
 			mouse_nav=true
 			if idx!=selected:g.sfx.play("click",.16,1.41)
 			selected=idx
+			if g.state=="map" and map_filter==Chart.PLACES and idx<list_capacity():_show_view(scroll+idx)
 		if event is InputEventMouseButton and event.pressed:
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
@@ -636,13 +702,17 @@ func handle(event,key):
 						_activate(idx,d)
 				MOUSE_BUTTON_RIGHT:g.back()
 				MOUSE_BUTTON_WHEEL_UP:
-					if cur_list_count>9:scroll=maxi(0,scroll-1)
+					if cur_list_count>list_capacity():scroll=maxi(0,scroll-1)
 					else:_move(-1)
 				MOUSE_BUTTON_WHEEL_DOWN:
-					if cur_list_count>9:scroll=mini(cur_list_count-9,scroll+1)
+					if cur_list_count>list_capacity():scroll=mini(cur_list_count-list_capacity(),scroll+1)
 					else:_move(1)
+			if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and g.state=="map" and map_filter==Chart.PLACES and selected<list_capacity():
+				_show_view(scroll+selected)
 	if key==0:return
 	match key:
+		KEY_O:
+			if g.state=="map":chart.aerial=!chart.aerial
 		KEY_M:
 			if g.state=="map":g.set_state("play")
 			elif g.playing:g.set_state("map")
@@ -654,7 +724,7 @@ func handle(event,key):
 		KEY_DELETE,KEY_BACKSPACE:
 			if g.state=="map":_clear_gps()
 		KEY_F:
-			if g.state=="map":g.travel(chart.selected_point,chart.selected_name)
+			if g.state=="map":_map_travel()
 		KEY_DOWN,KEY_S:_move(1)
 		KEY_UP,KEY_W:_move(-1)
 		KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
