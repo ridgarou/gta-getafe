@@ -1,5 +1,5 @@
 GETAFE · KILÓMETRO 13
-Versión 0.2.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
+Versión 0.3.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
 
 ARRANQUE
 Extrae el ZIP completo y abre GetafeK13.exe. No hay instalador. Usa Intro
@@ -13,6 +13,10 @@ cruce toma la derecha con D. Sigue la ruta del radar y detente en la
 universidad con S. Pulsa J y elige Historia para aceptar el siguiente
 capítulo. Puedes aplazar un encargo desde esa misma pantalla.
 
+Para empezar el paseo de Radio 13, pulsa J, baja hasta A pie de calle y
+pulsa Intro. Son nueve paradas sin reloj. La primera está en Getafe Central.
+Baja del coche para registrar cada parada y sigue el GPS hasta las Eras.
+
 Para explorar libremente, abre el mapa con M. Pulsa Tab para ver las
 capas, usa la rueda para acercar, arrastra para mover y haz clic para
 trazar una ruta de color turquesa. Supr devuelve el GPS al encargo.
@@ -20,7 +24,14 @@ Con F en el mapa viajas a pie al lugar marcado. Se conserva el vehículo
 en el lugar donde lo dejaste durante esa sesión. Las persecuciones y
 las pruebas cronometradas en marcha impiden el viaje rápido.
 
-LUGARES Y POSTALES
+BUSCAR EN EL MAPA
+Abre M y pulsa B. Escribe una calle, barrio o lugar, por ejemplo Perales
+del Rio o calle Madrid. Elige con las flechas y pulsa Intro para marcar
+el GPS. Esc cancela la búsqueda. Inicio te centra y Fin encuadra el término
+municipal. El buscador localiza calles, no números de portal. Con el zoom
+cercano verás flechas de sentido único y las manzanas del callejero.
+
+40 LUGARES Y POSTALES
 Pulsa M y luego Tab para ver los lugares. Con las flechas elige una
 vista, con Intro marca la ruta o pulsa F para llegar a pie. La tecla O
 alterna la vista aérea con el callejero. Acerca el mapa con la rueda.

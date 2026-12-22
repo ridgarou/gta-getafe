@@ -2,7 +2,6 @@
 import math
 import struct
 import zstandard
-import zlib
 from collections import defaultdict
 from functools import lru_cache
 
@@ -51,7 +50,7 @@ class Buffer:
         self.cols.extend(struct.pack('<4f',*rgb(c),style/255)*l)
         self.count+=l
 
-    def serialize(self,compress=zlib.compress):
+    def serialize(self,compress):
         raw=bytearray()
         for kind,buf,width in [(36,self.pts,12),(36,self.nrms,12),(37,self.cols,16),(35,self.uvs,8),(30,self.idx,4)]:
             raw.extend(PACK(kind,len(buf)//width))
@@ -140,9 +139,8 @@ class Model:
 
     def serialize(self,path):
         with open(path,'wb') as f:
-            city=path.name=="city.k13"
-            compressor=zstandard.ZstdCompressor(level=18).compress if city else zlib.compress
-            f.write(b"K13Z" if city else b"K13M")
+            compressor=zstandard.ZstdCompressor(level=18).compress
+            f.write(b"K13Z")
             f.write(struct.pack('<II',self.tile_size,len(self.buffers)))
             for (x,z,level),b in sorted(self.buffers.items()):
                 n,blob=b.serialize(compressor)

@@ -11,11 +11,16 @@ import zipfile
 
 
 def smoke(source: Path, wine: str = "") -> None:
-    archive, = source.glob("GetafeK13-*-Windows-x64.zip")
-    version = re.fullmatch(r"GetafeK13-(\d+\.\d+\.\d+)-Windows-x64\.zip", archive.name)[1]
-    expected = (source / "SHA256SUMS.txt").read_text("ascii").splitlines()
+    entries = (source / "SHA256SUMS.txt").read_text("ascii").splitlines()
+    # Only the last manifest entry is current. The download branch retains old ZIPs.
+    current = re.fullmatch(r"([a-f0-9]{64})  (GetafeK13-(\d+\.\d+\.\d+)-Windows-x64\.zip)",
+                           entries[-1] if entries else "")
+    if current is None:
+        raise ValueError("Malformed SHA256SUMS.txt")
+    expected, name, version = current.groups()
+    archive = source / name
     checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if checksum + "  " + archive.name not in expected:
+    if checksum != expected:
         raise ValueError("Unexpected archive hash")
     with tempfile.TemporaryDirectory(prefix="Prueba Getafe ") as temp:
         dest = Path(temp)

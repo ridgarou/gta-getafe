@@ -27,12 +27,24 @@ var walkable=[]
 var previous_area:=Vector2.INF
 var recent_car=null
 var contact_count:=0
+# A bay only owns a vehicle until a player takes it. The car then retains
+# its identity across streaming boundaries, including after getting out.
+const CURB_CELL = 128.
+var curb_grid:={}
+var curb_live:={}
+var used_curb:={}
+var curb_origin:=Vector2.INF
 
 func setup(graph,manager,skins):
 	nav=graph
 	fleet=manager
 	avatars=skins
 	rng.seed=210289
+	for i in nav.data.parking.size():
+		var r=nav.data.parking[i]
+		var cell=Vector2i((Vector2(r[1],r[2])/CURB_CELL).floor())
+		if !curb_grid.has(cell):curb_grid[cell]=[]
+		curb_grid[cell].append(i)
 	for s in nav.data.parked:
 		var p=Vector2(s[1],s[2])
 		var car=spawn(s[0],p,s[3],s[4])
@@ -45,7 +57,54 @@ func spawn(id:String,p:Vector2,yaw:float,color:int=-1):
 	all.append(v)
 	return v
 
+func _bay_clear(s:Array,p:Vector2)->bool:
+	var spec=fleet.types[s[0]]
+	var radius=spec.width*.46
+	var f=Vector2(-sin(s[3]),-cos(s[3]))
+	var end=f*(spec.length*.5-radius)
+	for q in [p,p-end,p+end]:
+		if !nav.free_site(q,radius):return false
+	for other in all:
+		var d=p.distance_squared_to(other.flat())
+		if d<40. and d<pow((other.spec.length+spec.length)*.5+1.,2):return false
+	for person in people:
+		if p.distance_squared_to(person.flat())<8.:return false
+	return true
+
+func _stream_parking(focus:Vector2,initial:bool):
+	if !initial and curb_origin.distance_squared_to(focus)<18.*18.:return
+	curb_origin=focus
+	var cap=[12,23,33][density]
+	var limit=[103.,128.,149.][density]
+	for index in curb_live.keys():
+		var car=curb_live[index]
+		if focus.distance_squared_to(car.flat())>pow(limit+26.,2):
+			remove(car)
+	if curb_live.size()>=cap:return
+	var near=Vector2.ONE*limit
+	var start=Vector2i(((focus-near)/CURB_CELL).floor())
+	var stop=Vector2i(((focus+near)/CURB_CELL).floor())
+	var candidates=[]
+	for x in range(start.x,stop.x+1):
+		for y in range(start.y,stop.y+1):
+			for i in curb_grid.get(Vector2i(x,y),[]):
+				if curb_live.has(i) or used_curb.has(i):continue
+				var s=nav.data.parking[i]
+				var p=Vector2(s[1],s[2])
+				var d=p.distance_squared_to(focus)
+				if d>limit*limit or d<(36. if initial else 52.*52.):continue
+				candidates.append([d,i,p])
+	candidates.sort_custom(func(a,b):return a[0]<b[0])
+	for row in candidates:
+		if curb_live.size()>=cap:break
+		var s=nav.data.parking[row[1]]
+		if !_bay_clear(s,row[2]):continue
+		var car=spawn(s[0],row[2],s[3],s[4])
+		car.curb_index=row[1]
+		curb_live[row[1]]=car
+
 func remove(v):
+	if v.curb_index>=0:curb_live.erase(v.curb_index)
 	moving.erase(v)
 	cops.erase(v)
 	nearby.erase(v)
@@ -57,6 +116,10 @@ func remove(v):
 	v.queue_free()
 
 func take(v):
+	if v.curb_index>=0:
+		used_curb[v.curb_index]=true
+		curb_live.erase(v.curb_index)
+		v.curb_index=-1
 	var occupied=v.role in ["traffic","patrol"]
 	if occupied:
 		var driver=_make_ped(v.flat()+v.forward().rotated(PI*.5)*(v.spec.width*.55+.68),15 if v.role=="patrol" else rng.randi_range(4,14))
@@ -190,6 +253,7 @@ func refresh(p:Vector2,initial:=false):
 		if a.flat().distance_to(p)>145.:
 			people.erase(a)
 			a.queue_free()
+	_stream_parking(p,initial)
 	nearby.clear()
 	for v in all:
 		var distance=v.flat().distance_to(p)
@@ -297,6 +361,7 @@ func _vehicles(game,p:Vector2,dt:float):
 		var target_speed=v.throttle
 		var destination:Vector2
 		var turn_rate=2.48
+		var at_light=false
 		if is_cop:
 			min_cop_distance=minf(min_cop_distance,dist)
 			destination=_patrol_destination(v,p,pos,dt)
@@ -314,6 +379,9 @@ func _vehicles(game,p:Vector2,dt:float):
 				v.target=v.next
 				v.next=_pick_node(v.previous,v.target)
 				destination=nav.nodes[v.target]+nav.lane(v.previous,v.target)
+			var cap=nav.signal_limit(v.previous,v.target,v.next,pos,v.spec.length*.5,v.speed,game.sim_time)
+			at_light=cap<1.6
+			target_speed=minf(target_speed,cap)
 		var dir=pos.direction_to(destination)
 		var heading=atan2(-dir.x,-dir.y)
 		var turn_speed=wrapf(heading-v.rotation.y,-PI,PI)
@@ -341,14 +409,15 @@ func _vehicles(game,p:Vector2,dt:float):
 				else:
 					target_speed=minf(target_speed,maxf(0.,clearance-.92)*1.94)
 					avoid=true
+					if other.role=="traffic" and other.speed<.64 and clearance>-.36:at_light=true
 		v.wait=maxf(0.,v.wait-dt)
 		if v.wait>0.:target_speed=0.
-		v.brake=v.speed>target_speed+.41
+		v.brake=v.speed>target_speed+.41 or at_light
 		v.speed=move_toward(v.speed,target_speed,(20. if v.brake else 13. if is_cop else 6.3)*dt)
 		v.velocity=forward*v.speed
 		var next=pos+v.velocity*dt
 		var solved=nav.resolve(next,v.planar_radius,v.position.y,false,true)
-		if solved.distance_squared_to(next)>.00025 or avoid and v.speed<.4:
+		if solved.distance_squared_to(next)>.00025 or avoid and v.speed<.4 and !at_light:
 			v.stuck+=dt
 			if v.stuck>2.6 and avoid:v.rotation.y+=dt*.85
 			if v.stuck>4. and is_cop:

@@ -78,6 +78,7 @@ var waypoint:=Vector2.INF
 var destination_name:=""
 var route:=PackedVector2Array()
 var route_length:=0.
+var turn_hint:={}
 var destination:=Vector2.INF
 var garage_near:=-1
 var station_near:=-1
@@ -107,6 +108,8 @@ var cancel_confirmation:=false
 func _ready():
 	var start=Time.get_ticks_msec()
 	headless=DisplayServer.get_name()=="headless"
+	var verifying=headless and "--verificar" in OS.get_cmdline_user_args()
+	if verifying:testing=true
 	print("K13 ",ProjectSettings.get_setting("application/config/version")," · ",OS.get_name()," · Godot ",Engine.get_version_info().string)
 	get_tree().auto_accept_quit=false
 	var data=JSON.parse_string(FileAccess.get_file_as_string("res://world/city.json"))
@@ -156,6 +159,27 @@ func _ready():
 	booted=true
 	set_state("title")
 	print("K13 ready · ",Time.get_ticks_msec()-start," ms · ",traffic.all.size()," vehicles · ",traffic.people.size()," pedestrians")
+
+	if verifying:call_deferred("_verify_package")
+
+func _verify_package():
+	# Invoked only by the explicit headless Windows package check. Never load
+	# or update a player's saved game while exercising the shipped data.
+	start_game(false)
+	interact_vehicle()
+	var passed=vehicle!=null and vehicle.code=="sport"
+	for i in 36:simulate(1./60.,Vector2(0,1),false,false,0.,false)
+	passed=passed and vehicle.speed>0. and jobs.active and jobs.stage>0
+	set_state("map")
+	ui._begin_search()
+	ui._search_text("perales del rio")
+	if ui.search_rows.is_empty():passed=false
+	else:
+		ui._pick_result(ui.search_rows[0])
+		passed=passed and route.size()>2 and route_length>3000.
+	if passed:print("K13 VERIFY OK")
+	else:push_error("K13 VERIFY FAILED")
+	get_tree().quit(0 if passed else 1)
 
 func apply_options():
 	city.quality(detail)
@@ -416,10 +440,15 @@ func update_route():
 	destination=waypoint if waypoint!=NONE else jobs.objective
 	route=PackedVector2Array()
 	route_length=0.
+	turn_hint={}
 	if destination!=NONE:
 		if vehicle and vehicle.drive_type=="boat" and destination.distance_to(nav.river_point(destination))<45:
 			route=nav.river_path(p,destination)
-		else:route=nav.path(p,destination,vehicle!=null and vehicle.drive_type in ["air","boat"])
+		else:
+			var free_movement=vehicle!=null and vehicle.drive_type in ["air","boat"]
+			var driving_route=vehicle!=null and !free_movement and vehicle.code!="bike"
+			route=nav.path(p,destination,free_movement,driving_route)
+			if !free_movement:turn_hint=nav.next_turn(route)
 		route_length=nav.route_length(route)
 	route_tick=.53
 
@@ -923,6 +952,7 @@ func capture_photo():
 
 func _input(event):
 	if !booted or testing or closing:return
+	if state=="map" and ui.search_key(event):return
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		if event is InputEventJoypadButton or absf(event.axis_value)>.23:
 			pad=true

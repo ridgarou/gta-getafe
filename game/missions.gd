@@ -73,6 +73,7 @@ const CHAPTERS=[
 		["air",786,2608,"Alinea la avioneta hacia el norte",30],
 		["land",786,1420,"Aterriza y frena en la pista de la base"]]]
 ]
+const WALK=9
 const EXTRAS=[
 	["La nocturna","Ali","Carrera urbana del Centro a Perales. El reloj comienza en el primer arco.",910,590,[
 		["gate",166,-484,"Salida en la calle Madrid"],["gate",921,-655,"Entra en Juan de la Cierva"],
@@ -105,7 +106,17 @@ const EXTRAS=[
 	["Circuito aéreo","Aeroclub","Completa tres pasos en el aire y regresa al aeródromo.",1900,290,[
 		["vehicle",786,1589,"Sube a la avioneta","plane"],["air",1363,-2335,"Pasa por Getafe Norte",55],
 		["air",4054,-1457,"Pasa sobre Los Olivos",40],["air",2617,1744,"Sobrevuela La Carpetania",41],
-		["air",786,1420,"Cruza la meta en vuelo",38]]]
+		["air",786,1420,"Cruza la meta en vuelo",38]]],
+	["A pie de calle","Inés","Graba el ambiente del Centro para Radio 13. Recorre a pie nueve paradas desde la estación hasta la plaza de las Eras. No hay límite de tiempo.",725,0,[
+		["foot",-213.,-564.4,"Empieza a pie en la entrada de Getafe Central"],
+		["foot",-123.,-578.,"Pasa por el Teatro Federico García Lorca"],
+		["foot",168.2,-458.8,"Busca los leones de la Cibelina"],
+		["foot",2.,-251.35,"Acércate a la portada de las Escuelas Pías"],
+		["foot",-48.,-111.,"Camina bajo los toldos de la calle Madrid"],
+		["foot",-81.7,-38.9,"Llega a la plaza de la Constitución"],
+		["foot",101.,80.,"Mira el chapitel de la Magdalena"],
+		["foot",45.,-176.,"Pasa por el Hospitalillo de San José"],
+		["foot",469.,-268.4,"Termina en la plaza de las Eras"]]]
 ]
 var story:=0
 var index:=-1

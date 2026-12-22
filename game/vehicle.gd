@@ -39,6 +39,7 @@ var target := -1
 var next := -1
 var wait := 0.
 var role := "park"
+var curb_index := -1
 var stuck := 0.0
 var contact := 0.0
 var siren_time := 0.0
@@ -146,7 +147,7 @@ func align_road(nav):
 
 func animate(dt:float,night:float):
 	if !model:return
-	lights=lamp_override==1 or (lamp_override==0 and night>.26)
+	lights=lamp_override==1 or (lamp_override==0 and night>.26 and role!="park")
 	finish.set_shader_parameter("lamps",1. if lights else 0.)
 	finish.set_shader_parameter("night",night)
 	finish.set_shader_parameter("brake",1. if brake else 0.)
@@ -157,7 +158,7 @@ func animate(dt:float,night:float):
 	blob.rotation.x=slope.x
 	blob.rotation.z=slope.y
 	blob.visible=height<1.5 and code!="boat"
-	if blob.visible:blob.position.y=.027-height
+	if blob.visible:blob.position.y=.115-height
 	if rotor:
 		spin=fmod(spin+dt*(minf(43.,absf(speed)*.77+14.) if role=="driver" else 0.),TAU)
 		if code=="heli":

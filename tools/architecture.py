@@ -2,10 +2,12 @@
 from mesh import *
 from streets import *
 import shapely
+import residential
 import mapbox_earcut
 from shapely import orient_polygons
 from shapely.ops import split
 from landmarks import Frame
+from fronts import market, palette, WINDOW
 from stations import RAIL_FOOTPRINTS
 from campus import ACADEMIC
 from civic import CIVIC, replaces_volume
@@ -24,7 +26,7 @@ BRICKWALL=['da9b7c','cb7b5d','cc8a6c','c97860','e39b75','d48565','b36352','ca8c6
 NEW=['d2cabc','dbd2c3','d8cfc0','cfc6ba','ce9e86','e5d7c0','cabeb2','dfdbd2']
 COVER=['b0795c','a46752','ae6a55','9e614c','b36e53','aa6957']
 GRAY=['aea69b','999795','928c86','b4b1a6']
-UNIQUE={839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC|CIVIC
+UNIQUE={1033360938,839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC|CIVIC
 
 
 def shapes(poly):
@@ -106,7 +108,17 @@ def frontage(m,x,z,yaw,w,count,h,n,road,old,factory,house,modern,special):
         name,c=m.choose(SHOPS) if not special else special
         width=min(14.8,w-.33)
         b.box(0,.10,.045,width,unit-.22,.13,'978878',GRANITE,top=False)
-        b.box(0,.28,.15,width-.38,unit-1.03,.123,'222d30',GLASS)
+        kind=SHOPS.index((name,c)) if (name,c) in SHOPS else -1
+        layer=[2,5,2,3,-1,4,0,2,4,2,-1,-1,4,1,1,0,5,2,0,1][kind] if kind>=0 else -1
+        if layer<0:
+            b.box(0,.28,.15,width-.38,unit-1.03,.123,'222d30',GLASS)
+        else:
+            bays=max(1,round(width/4.61))
+            for bay in range(bays):
+                l=((bay/bays)-.5)*(width-.37)
+                r=(((bay+1)/bays)-.5)*(width-.37)
+                b.quad((l,.25,.212),(r,.25,.212),(r,unit-.68,.212),(l,unit-.68,.212),
+                       'ffffff',WINDOW+layer,(0,1,1,1,1,0,0,0),(0,0,1))
         b.box(0,unit-.67,.25,width,.66,.29,c,bottom=True)
         b.label(0,unit-.32,.419,0,min(width*.84,.243*len(name)),name,'fff2da',bool(special))
         b.detail(2)
@@ -143,8 +155,40 @@ def frontage(m,x,z,yaw,w,count,h,n,road,old,factory,house,modern,special):
         b.sign(-w*.43+.23,3.43,.144,0,min(w*.35,2.04),.41,'233750',name,'f1f0dc')
 
 
+def split_roofs(m, hull, profile, n, h, color, mat):
+    """Emit the upper volumes only where they fit the final clipped footprint."""
+    if len(profile)!=4 or profile[0]!=n:
+        return None
+    podium,parts=profile[2:]
+    ledge=podium*h/n
+    top=[]
+    for ring in parts:
+        for face in shapes(hull.intersection(Polygon(ring)).simplify(.197)):
+            if face.area>29. and not face.interiors:
+                top.append(orient_polygons(face,exterior_cw=True))
+    if not top:return None
+    for face in top:
+        coords=[pair(pt) for pt in list(face.exterior.coords)[:-1]]
+        m.focus(*face.centroid.coords[0])
+        m.collider(coords,h+.12)
+        for a,b in zip(coords,coords[1:]+coords[:1]):
+            length=math.dist(a,b)
+            if length<.08:continue
+            u,v=(b[0]-a[0])/length,(b[1]-a[1])/length
+            m.quad((a[0],ledge-.01,a[1]),(b[0],ledge-.01,b[1]),
+                   (b[0],h,b[1]),(a[0],h,a[1]),color,mat if length>2 else PLASTER,
+                   quad_uv(max(1,round(length/3)),n-podium),(-v,0,u))
+        roof(m,coords,h,'a3644e' if profile[1]<3 else '9e9488',profile[1]<3,color)
+    return podium,ledge
+
+
 def buildings(m):
     plan=m.g
+    profiles={key:settings for key,*settings in unpack('skyline.json.gz')}
+    m.terraces=m.galleries=0
+    m.front_count=0
+    m.profile_count=0
+    m.step_count=0
     exclusions=[Point(HILL).buffer(490),box(*AIRFIELD),Point(STADIUM).buffer(99),Point(1632.,-1127.9).buffer(41.55)]
     specials={413620446:('TEATRO FEDERICO GARCÍA LORCA','954535'),
               401859836:('ERMITA DE SAN ISIDRO','7b4b3b')}
@@ -159,6 +203,8 @@ def buildings(m):
     values=[(i,t,p) for i,t,p in plan.ways if 'building' in t]
     values.extend((-i-1,{'building':'local','building:levels':str(n)},p)
                   for i,(n,p) in enumerate(unpack('volumes.json.gz')))
+    # Side and rear walls occluded by an adjacent block should not get displays.
+    walls=STRtree([Polygon(p).buffer(0) for i,t,p in values if len(p)>=3])
     for k,t,p in values:
         kind=t.get('building','')
         if k in UNIQUE or len(p)<3 or kind in ['no','roof','greenhouse','canopy','construction','ruins']:continue
@@ -189,6 +235,11 @@ def buildings(m):
             house=(kind in ['house','terrace','detached','semidetached_house'] or
                    family in ['house','village'] and n<=3 and shp.area<250)
             modern=(family in ['modern','tech','base'] and not house and not campus) or kind in ['hospital','office']
+            profile=profiles.get(k,[0,0])
+            period=profile[1]
+            if not n and not factory and profile[0]:
+                n=profile[0]
+                m.profile_count+=1
             if not n:
                 if factory:n=1
                 elif shp.area<43 or kind in ['shed','garage','garages']:n=1
@@ -199,20 +250,29 @@ def buildings(m):
                 elif shp.area>330:n=m.choose([4,5,5,6,6,7,8])
                 else:n=m.choose([2,3,3,4,4,5])
             n=max(1,min(n,18))
-            old=center and n<5 and not house
+            old=center and n<5 and not house and period<3
+            if period>=3 and not house and n>=3:modern=modern or k%4==0
             h=(m.rnd(8.7,14.4) if factory else (3.15 if not house else 2.92)*n+.29)
             if t.get('height','').replace('.','',1).isdigit():h=max(2.68,min(65.,float(t['height'])))
             slant=not factory and not modern and (house or old or t.get('roof:shape')=='gabled' or n<5 and m.rnd(0,1)<.61)
             color=m.choose(CREAM if old else NEW if modern or factory else BRICKWALL)
             mat=RIBS if factory else RENDER if old else MODERN if modern else FACADE
+            if not (factory or campus) and n>=2:
+                color,mat=palette(k,area[0],period,n,house,modern,color,mat)
             if n==1 and not factory:mat=PLASTER if old or modern else BRICK
             if campus:color='c6795a'
             if kind=='hospital':color='efddd0'
+            stepped=split_roofs(m,hull,profile,n,h,color,mat) if n>1 and not (house or factory or campus) else None
+            if stepped:
+                n,h=stepped
+                m.step_count+=1
+                m.focus(x,z)
+                slant=False
             if len(coords)>2:
                 m.collider(coords,h+.12)
                 polys.append(Polygon(coords))
             roof(m,coords,h,m.choose(COVER if slant else GRAY),slant,color)
-            if n>=2 and not slant and m.rnd(0,1)<.51:m.add(m.choose(['vent','antenna','sunroof']),x,h+.01,z,m.rnd(0,math.tau))
+            if not stepped and n>=2 and not slant and m.rnd(0,1)<.51:m.add(m.choose(['vent','antenna','sunroof']),x,h+.01,z,m.rnd(0,math.tau))
             if n>1 and slant and m.rnd(0,1)<.18:m.add('antenna',x,h+.07,z)
             # Facade detail is concentrated on walls actually facing a nearby street.
             roadpoint,ri=plan.nearest((x,z))
@@ -231,12 +291,37 @@ def buildings(m):
                 m.quad((a[0],-.15,a[1]),(b[0],-.15,b[1]),(b[0],h,b[1]),(a[0],h,a[1]),
                        color,layer,quad_uv(count,n),(-dz,0,dx))
                 if not detail or length<3.12:continue
+                if not factory and not campus and kind not in ('school','office','hospital','church','industrial','commercial') and residential.placement(
+                        m,walls,k,mid,yaw,length,h,n,area[0],house,period):
+                    continue
+                if (not factory and not house and not campus and -337<mid[0]<523
+                        and -748<mid[1]<168 and 3.94<length<42.):
+                    # Find the street from *this wall*, not the block centroid.
+                    # At a corner both visible sides can carry a shop entrance.
+                    nx,nz=-dz,dx
+                    out=Point(mid[0]+nx*.78,mid[1]+nz*.78)
+                    q,index=plan.nearest((mid[0]+nx*3.1,mid[1]+nz*3.1))
+                    vx,vz=q[0]-mid[0],q[1]-mid[1]
+                    road=plan.edges[index][3]
+                    d=nx*vx+nz*vz
+                    principal=(road in ('Calle Madrid','Plaza de la Constitución','Plaza del General Palacio',
+                              'Calle de la Magdalena','Plaza Escuelas Pías','Calle de Toledo','Calle Ramón y Cajal',
+                              'Calle de Ramón y Cajal','Plaza de la Magdalena','Calle de Ricardo de la Vega',
+                              'Calle de las Escuelas Pías','Calle del Ferrocarril','Calle Hospital de San José',
+                              'Calle de los Jardines','Plaza del Reloj','Calle de la Iglesia','Calle de las Eras',
+                              'Calle de San José de Calasanz') or plan.edges[index][4]==3)
+                    if (principal and 1.8<d<16.6 and abs(dx*vx+dz*vz)<max(3.,length*.35)
+                            and len(walls.query(LineString([out,q]),predicate='intersects'))==0):
+                        market(m,k,mid,yaw,length,count,h,n,road,period,color)
+                        continue
+                    if len(walls.query(out,predicate='intersects')):continue
                 rx,rz=roadpoint[0]-mid[0],roadpoint[1]-mid[1]
                 if -dz*rx+dx*rz<1.46 or abs(dx*rx+dz*rz)>length*.58+4.3:continue
                 special=specials.get(k,None)
                 if not special and campus and length>19 and street=='Calle Madrid':
                     special=('UNIVERSIDAD CARLOS III DE MADRID','29477c')
                 frontage(m,*mid,yaw,length,count,h,n,street,old,factory,house,modern,special)
-    print(len(polys),'individual volumes')
+    print(m.terraces,'terraced house fronts,',m.galleries,'apartment elevations')
+    print(len(polys),'individual volumes,',m.profile_count,'fitted,',m.step_count,'stepped,',m.front_count,'detailed street fronts')
     m.footprints=polys
     m.walls=STRtree(polys)

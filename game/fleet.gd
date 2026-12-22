@@ -29,7 +29,7 @@ func add_shadow(parent: Node3D,w: float,d:float):
 	blob.mesh = shade
 	blob.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	blob.scale=Vector3(w,1,d)
-	blob.position.y=.047
+	blob.position.y=.110
 	parent.add_child(blob)
 	return blob
 

@@ -16,7 +16,7 @@
 El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 están en la rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
 
 ## Dentro del juego
-**Nuevo en la versión 0.2.0** · Abre el mapa con **M** y alterna entre la fotografía aérea del IGN y el callejero con **O**. Pulsa **Tab** para elegir entre 28 [lugares con postales](docs/GETAFE.md). Usa **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
+**En la rama principal 0.3.0** · Pulsa **J** y elige **A pie de calle** para recorrer nueve paradas del Centro con Radio 13. Abre el mapa con **M**, pulsa **B**, busca «Calle Madrid» o «Perales del Río» y marca tu ruta con **Intro**. **O** alterna entre el callejero y la fotografía aérea del IGN. Usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md), **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
 
 ![Centro de Getafe en la vista aérea](docs/capturas/aerea.png)
 
@@ -37,7 +37,7 @@ El juego es para una persona y funciona sin conexión. Requiere una GPU con sopo
 
 - **32 zonas conectadas** mediante unos 893 km de juego entre calles, calzadas, caminos y vías de servicio. Incluye Perales del Río, El Bercial, Sector III, Getafe Norte, los polígonos, el Cerro de los Ángeles, tres puentes sobre el Manzanares y una base aérea ficticia.
 - **20 modelos conducibles** que incluyen bici, moto, turismos, deportivo, todoterreno, furgoneta, camión, autobús, vehículos de emergencias, carretilla elevadora, buggy, lancha, helicóptero y avioneta.
-- **11 capítulos, 9 actividades y 32 casetes**. Hay pruebas de velocidad, reparto, taxi, autobús, urgencias, derrapes y circuitos por aire y agua. Los casetes se recogen al pasar cerca por tierra.
+- **11 capítulos, 10 actividades y 32 casetes**. Hay pruebas de velocidad, reparto, taxi, autobús, urgencias, derrapes y circuitos por aire y agua. Los casetes se recogen al pasar cerca por tierra.
 - Tráfico, peatones, robos de vehículos, golpes sin sangre, pintura, persecuciones con cinco niveles de alerta, detenciones y recuperación en el hospital.
 - Ciclo de día y noche, lluvia con cambios de agarre, tres emisoras con música original, vestuario, garaje, taller, cámaras en primera y tercera persona y modo foto.
 
@@ -55,6 +55,7 @@ La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se 
 | **C** · **V** · rueda | Cámara, vista trasera y zoom |
 | **R** · **H** · **L** | Radio, claxon o sirena, luces |
 | **M** · clic · **F** · **Supr** | Abrir mapa, fijar GPS, viajar a pie y quitar la ruta personal |
+| **B** · **O** · **Inicio** · **Fin** en el mapa | Buscar, cambiar de capa, centrar y mostrar el término completo |
 | **Tab** · **J** · **G** · **E** | Teléfono, encargos, garaje e interacción con taller o estación |
 | **N** · **F6** · **P** | Avanzar cuatro horas, cambiar el tiempo y abrir el modo foto |
 | **Retroceso** · **F5** · **Esc** | Recuperar posición, guardar y pausar |
@@ -63,6 +64,8 @@ La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se 
 Hay controles básicos para mando. La guía rápida describe los botones. Las partidas, ajustes y fotos se guardan en `%APPDATA%\GetafeK13`. Hay una ranura con autoguardado y copia anterior. Al cargar una contrarreloj se vuelve a la salida.
 
 ## Desarrollo
+
+[Estado y mapa del código](docs/ESTADO.md) · [Guía de GitHub Actions y compilación local](docs/COMPILACION.md) · [Ejecutar pruebas para Windows](https://github.com/ridgarou/gta-getafe/actions/workflows/windows.yml) · [Referencias de los barrios](docs/REFERENCIAS.md)
 
 El repositorio incluye los datos 3D y de audio preparados. Abre `project.godot` con **Godot 4.7.2 Standard** y pulsa F5, o usa la línea de comandos desde la raíz del proyecto. Para generar el ZIP de Windows necesitas las plantillas oficiales de exportación de esa misma versión, Python 3.10 o posterior y el ejecutable `godot` en la variable PATH.
 

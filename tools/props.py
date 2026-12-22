@@ -1,6 +1,11 @@
 """Street furniture and vegetation. Models are shared by all city blocks."""
 from mesh import *
 import random
+import fronts
+import paseo
+import crossings
+import residential
+import parking
 from botany import tree, palm, conifer, bush
 
 def foliage(m,x,y,z,rx,ry,rz,c,seed):
@@ -35,14 +40,6 @@ def lamp(m):
     m.box(0,6.52,1.62,.39,.08,1.12,'fff3b7',LAMP,bottom=True)
     m.box(0,6.47,1.61,.34,.06,1.05,'fff6d5',LAMP)
 
-def signal(m):
-    m.box(0,0,0,.13,3.7,.13,'305351')
-    m.box(0,2.6,.15,.46,1.34,.38,'26343a')
-    for i,col in enumerate(('39eeab','c58740','872f34')):
-        m.box(0,2.72+i*.4,.38,.27,.25,.07,col,NEON if i==0 else 0)
-        m.box(0,2.99+i*.4,.41,.38,.05,.22,'222938')
-    m.box(0,2.13,0,.2,.26,.23,'ffd768')
-
 def bin_(m):
     m.cyl(0,0,0,.29,.93,'286969',8,.37)
     m.cyl(0,.91,0,.39,.07,'2c4253',8)
@@ -72,23 +69,6 @@ def awning(m,color):
         c=color if i%2==0 else 'fff0cc'
         m.quad((x,-.39,1.33),(x+.407,-.39,1.33),(x+.407,0,0),(x,0,0),c)
         m.quad((x,-.59,1.33),(x+.407,-.59,1.33),(x+.407,-.39,1.33),(x,-.39,1.33),c)
-
-def planter(m):
-    m.cyl(0,0,0,.49,.61,'b77352',9,.66)
-    m.cyl(0,.54,0,.72,.14,'e9b490',9)
-    foliage(m,0,1,0,.76,.62,.76,'47904a',21)
-    for i in range(5):
-        a=i*math.tau/5
-        m.cone(math.cos(a)*.56,1.23,math.sin(a)*.56,.14,.24,'ed4661',5)
-
-def table(m):
-    m.cyl(0,0,0,.1,3.4,'8b5737',6)
-    m.cyl(0,.82,0,.82,.13,'fff3d4',9)
-    m.cyl(0,2.35,0,2.06,.12,'f7c745',10)
-    m.cone(0,2.47,0,2.06,.84,'ff9141',10)
-    for x,z in [(1.15,0),(-1.15,0),(0,1.15),(0,-1.15)]:
-        m.box(x,0,z,.49,.49,.49,'155569')
-        m.box(x*1.19,.47,z*1.19,.54 if z else .11,.52,.11 if z else .54,'268b98')
 
 def shelter(m):
     m.box(0,0,-.52,4.35,2.58,.17,'3a7789',GLASS)
@@ -121,8 +101,8 @@ class Catalogue:
         self.register('pine',conifer)
         self.register('cypress',conifer,True)
         self.register('bush',bush)
-        for name,f in [('bench',bench),('lamp',lamp),('bin',bin_),('table',table),('planter',planter),
-                       ('signal',signal),('ac',ac),('shelter',shelter),('crane',crane)]:
+        for name,f in [('bench',bench),('lamp',lamp),('bin',bin_),('table',paseo.terrace),('planter',paseo.planter),
+                       ('ac',ac),('shelter',shelter),('crane',crane)]:
             self.register(name,f)
         for i,col in enumerate(['cd4146','29917a','317bb1','e9b441']):self.register('awning'+str(i),awning,col)
         self.register('balcony',balcony,False)
@@ -151,6 +131,11 @@ class Catalogue:
         m.box(0,0,0,.58,.12,.58,'283340')
         m.cyl(0,.12,0,.25,.61,'f85826',6,.08)
         m.cyl(0,.32,0,.203,.18,'f2eed2',6,.156)
+        fronts.register(self)
+        paseo.register(self)
+        crossings.register(self)
+        residential.register(self)
+        parking.register(self)
         m=self.register('fieldgrass')
         for i in range(5):
             a=math.tau*i/5
@@ -173,7 +158,7 @@ class Catalogue:
         # Batched transforms use the 3x4 row-major layout of Godot's MultiMesh.
         groups=defaultdict(list)
         for name,i in self.names.items():
-            far=550 if name=='crane' else 255 if name.startswith('tree') or name in ('palm','pine','cypress') else 165 if name in ('lamp','shelter','signal','container') else 132
+            far=550 if name=='crane' else 255 if name.startswith('tree') or name in ('palm','pine','cypress') else 165 if name in ('lamp','shelter','light0','light1','yield','container') else 132
             for x,y,z,yaw,sx,sy,sz in self.instances[i]:
                 c,s=math.cos(yaw),math.sin(yaw)
                 group_size=124 if far<200 else 180

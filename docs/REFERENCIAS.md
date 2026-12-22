@@ -1,0 +1,36 @@
+# Referencias visuales de Getafe
+
+Estas referencias ayudan a comparar el barrio real con el escenario desde ángulos parecidos. Las fotos y los artículos sirven de documentación. Las postales se renderizan en Godot y las texturas de los comercios son originales. La fotografía distribuida en el mapa procede del PNOA. Se detallan [las capas, las licencias y las fuentes de datos](GETAFE.md#datos-y-reconstrucción) por separado.
+
+## Centro a pie
+
+| Lugar | Referencia y aspecto estudiado | Dónde revisarlo |
+| --- | --- | --- |
+| Calle Madrid | [Revista municipal, p. 14](https://getafe.es/wp-content/uploads/revista_mayores_16_dic26.pdf#page=14), [remodelación](https://getafe.es/nueva-fase-en-las-obras-de-remodelacion-integral-de-la-calle-madrid/). Velas triangulares tensadas entre postes, tonos del pavimento, copas redondeadas, balcones y escaparates continuos. | [paseo.py](../tools/paseo.py), [fronts.py](../tools/fronts.py) y cámara `madrid` |
+| Catedral de Santa María Magdalena | J. M. Real Pingarrón, [El chapitel de la Catedral de la Magdalena de Getafe](https://museo.getafe.es/omeka/files/original/EL_CHAPITEL_DE_LA_CATEDRAL_DE_LA_MAGDALENA_DE_GETAFE_-_REGISTRADO.pdf#page=6), 2020. Se usó el PDF facilitado por el usuario. El [catálogo municipal](https://museo.getafe.es/omeka/collections/show/31) puede no estar disponible. | [chapitel.py](../tools/chapitel.py), `torre`, `aguja` y `linterna` |
+| Escuelas Pías | [Colegio de Getafe](https://www.escolapiosgetafe.es/) y [calle Madrid](https://getafe.es/la-transformacion-de-la-calle-madrid-comenzara-en-enero-de-2026/). Huecos, cornisas, portada y contraste entre ladrillo y piedra. | [plazas.py](../tools/plazas.py), `escuelas` |
+| Plaza del General Palacio | [La Cibelina](https://getafevirtual.es/turismo/lugar-de-interes-historico/plaza-general-palacio-108948/) y [otras esculturas de Cibeles](https://gateravilla.es/las-otras-cibeles/). Copa de agua, carro y pareja de leones. | `leones` |
+| Plaza de las Eras | [Remodelación municipal](https://getafe.es/soler-inaugura-la-remodelacion-de-la-plaza-de-las-eras-dentro-del-plan-de-mejora-de-barrios-impulsado-por-el-gobierno-municipal/) y ortofoto. Pérgola, alineación de árboles, fuentes y bancos. | `eras` y `fuenteeras` |
+
+La torre se ha ajustado a una cota de arranque del chapitel de unos 33 m y una altura total aproximada de 55 m. El modelo separa el cuerpo de pizarra de base cuadrada, el corredor, la linterna de ocho huecos con dos campanas, las buhardillas y el remate de bola, veleta y cruz. Las dimensiones menores y el color se interpretan a escala de juego. El documento y sus láminas quedan fuera del paquete.
+
+## Recorrido por los barrios
+
+| Zona | Pistas para comparar el entorno |
+| --- | --- |
+| Perales del Río | [Avión C-212 de la rotonda, fotografía de serzak](https://flickr.com/photos/zakaichou/9313189713), [nueva parada de autobús](https://getafe.es/getafe-consigue-una-nueva-parada-de-autobus-para-perales-del-rio/) y [carretera antigua](https://getafe.es/getafe-comienza-la-obra-para-recuperar-el-doble-sentido-en-la-antigua-carretera-de-perales-del-rio/). Ala alta, dos motores, soporte, marquesina, entradas al barrio y escala de los adosados. |
+| El Bercial | [Pérgola y bancos del recinto ferial](https://getafe.es/getafe-renueva-el-recinto-ferial-de-el-bercial-con-una-nueva-pergola-y-bancos/). Estructura lineal clara y paños de colores. |
+| Getafe Norte | [Zonas verdes](https://getafe.es/getafe-norte-amplia-sus-zonas-verdes-renaturalizando-espacios-y-con-nuevos-arboles/), [alumbrado](https://getafe.es/mas-de-1-200-000-euros-para-la-mejora-de-la-eficiencia-del-alumbrado-de-getafe-norte/) y [Coliseum](https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_Coliseum_Alfonso_Perez.jpg). Glorieta de la Afición y avenidas de acceso. El estadio representa una versión anterior a las obras. |
+| Sector III y La Alhóndiga | [Barrio del Sector III](https://es.wikipedia.org/wiki/Sector_III_(Getafe)), [entorno de ambos barrios](https://getafe.es/aprobado-el-proyecto-para-nuevas-pantallas-acusticas-en-sector-iii-y-la-alhondiga/) y [La Alhóndiga](https://commons.wikimedia.org/wiki/Category:La_Alh%C3%B3ndiga,_Getafe). Series de viviendas bajas, patios, persianas, puertas de garaje y parque de los Lagos. |
+| San Isidro | [Fuente infantil](https://getafe.es/getafe-estrena-una-moderna-fuente-infantil-en-san-isidro/). Pavimento circular, arcos y chorros. |
+| Las Margaritas y Juan de la Cierva | [Centro cívico de Las Margaritas](https://getafe.es/los-vecinos-de-las-margaritas-descubren-su-nuevo-centro-civico/), [campus](https://commons.wikimedia.org/wiki/Category:Universidad_Carlos_III_de_Madrid) y [Juan de la Cierva](https://getafe.es/juan-de-la-cierva-celebra-sus-fiestas-de-barrio-del-19-al-23-de-junio/). Escala de bloques y espacios públicos. |
+| Buenavista y Los Molinos | [Equipamientos de Buenavista](https://getafe.es/buenavista-estrena-nuevas-dotaciones-deportivas-con-una-pista-de-patinaje-y-un-mini-pump-track/), [Los Molinos](https://commons.wikimedia.org/wiki/Category:Los_Molinos,_Getafe) y [zona de juegos](https://getafe.es/ayuntamiento-getafe-abre-dos-nuevas-macro-areas-juegos-infantiles-los-molinos-buenavista/). Manzanas recientes y espacios abiertos. El pórtico del juego tiene una posición aproximada hacia El Casar. |
+| El Casar y Kelvinator | [Estación de El Casar](https://getafe.es/getafe-pone-en-marcha-su-primer-aparcatinetes-en-la-estacion-de-el-casar/) y [mejoras de accesibilidad en Kelvinator](https://getafe.es/mejoras-de-accesibilidad-en-la-zona-de-kelvinator/). Anchura de las aceras y accesos. |
+| Polígonos y entrada sur | [Áreas empresariales](https://getafe.es/el-gobierno-municipal-llevara-a-cabo-varias-medidas-de-mejora-de-los-poligonos-industriales-y-areas-empresariales-del-municipio/) y [glorieta de la Base Aérea](https://getafe.es/getafe-remodelara-la-glorieta-de-la-base-aerea-para-resaltar-una-de-las-entradas-a-la-ciudad/). Naves, rotondas y monumento al Saeta. La pista y los hangares jugables son ficticios. |
+| Cerro de los Ángeles | [Monumento](https://cerrodelosangeles.es/monumento/), [ermita](https://cerrodelosangeles.es/ermita/), [monumento antiguo](https://cerrodelosangeles.es/monumento-antiguo/) y [fotografías](https://commons.wikimedia.org/wiki/Category:Cerro_de_los_%C3%81ngeles). Perfil del cerro, explanada, arbolado y composición de los edificios. |
+
+Para ampliar la comparación se usaron también las búsquedas de imágenes de Brave de [Getafe y sus barrios](https://search.brave.com/images?q=Getafe+ciudad+barrios+fotos&source=images) y de [Perales del Río](https://search.brave.com/images?q=Perales+del+R%C3%ADo+fotos&source=images). Los resultados de búsqueda cambian. Para verificar una ubicación concreta conviene cruzar la vista de calle con la huella y la fecha de la ortofoto.
+
+## Revisar una localización
+
+Los encuadres reproducibles están en [locations.gd](../tests/locations.gd) y las posiciones a las que se llega jugando en [guide.gd](../game/guide.gd). Usa [los comandos de captura](COMPILACION.md#pruebas-y-diagnóstico) para comparar siempre con la misma cámara, hora y campo visual. La semejanza de una avenida se evalúa mejor a altura de peatón. Para el plano, compara la misma intersección en la ortofoto, en el callejero con **O** y en la escena 3D.

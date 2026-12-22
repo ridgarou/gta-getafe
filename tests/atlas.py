@@ -12,6 +12,18 @@ for i in range(2):
     with Image.open(world/f"aerial{i}.webp") as aerial:
         assert aerial.size==(4096,4096)
         aerial.load()
+with Image.open(world/"aerial_centre.webp") as centre:
+    assert centre.size==(4096,4096)
+    centre.load()
+    assert centre.convert("L").entropy()>5, "Central aerial image missing detail"
+guide=(world.parent/"game/guide.gd").read_text(encoding="utf-8")
+count=guide.count('["')
+with Image.open(world.parent/"assets/postales.jpg") as sheet:
+    assert count>=40 and sheet.size==(1600,180*((count+4)//5)), (count,sheet.size)
+    for n in range(count):
+        x,y=320*(n%5),180*(n//5)
+        assert sheet.crop((x,y,x+320,y+180)).convert("L").entropy()>3, ("Empty postcard", n)
+print(f"Verified the three aerial maps and {count} in-engine postcards")
 hits=total=0
 for a,b,r,name,kind,*_ in data["edges"]:
     if kind!=2 or r<4:continue

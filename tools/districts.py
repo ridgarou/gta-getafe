@@ -5,6 +5,7 @@ photographs and orthophotos are not mapped onto the game world.
 import math
 from landmarks import Frame
 from stations import stations
+from chapitel import spire, bell
 from campus import courtyard as university
 from mesh import *
 from sanctuary import roof, arch, steps, sculpture
@@ -202,29 +203,6 @@ def clock(f,x,y,z,r):
     oval(f,(x,y,z+.09),(.084,.084,.085),ZINC,0,8,4)
 
 
-def spire(f):
-    """Octagonal lantern over the northern bell tower, capped with slate."""
-    shade='383e48'
-    for b,h,d,t in [(29.92,.36,4.92,4.85),(30.28,1.91,4.71,3.04),(32.19,.66,3.05,2.38),
-                    (32.85,.21,2.5,2.6),(33.06,.25,2.6,2.18),(33.31,2.54,2.05,1.94),
-                    (35.85,.24,2.4,2.24),(36.09,.82,2.32,1.43),(36.91,.15,1.75,1.65),
-                    (37.06,1.55,1.37,1.31),(38.61,.14,1.61,1.55),(38.75,.95,1.47,.84),
-                    (39.7,.26,1.07,1.08),(39.96,4.33,1.12,.055)]:
-        f.cyl(0,b,0,d,h,shade,8,t,0,True,math.pi*.125)
-    for j in range(8):
-        a=turn(f,0,0,j*math.pi*.25)
-        for y,depth,w,h in [(33.39,1.95,.86,2.17),(37.14,1.32,.56,1.32)]:
-            arch(a,0,y,depth,w,h,'171921','877e76',.089)
-            a.box(w*.73,y-.06,depth,.14,h+.29,.133,'7a7c7d')
-        a.box(.777,32.96,1.897,.084,3.54,.088,'9c9688')
-        if j%2==0:
-            a.box(0,30.28,3.59,1.27,1.66,1.12,'434850',0)
-            arch(a,0,30.48,4.19,.66,1.14,'272124','9c9b95',.135)
-            roof(a,0,31.9,3.58,1.56,1.49,.47,SLATE)
-    oval(f,(0,44.31,0),(.368,.386,.362),'897a4c')
-    cruciform(f,0,44.55,0,2.21)
-
-
 def cathedral(f):
     """La Magdalena. Asymmetric west front, nave and polygonal east end."""
     brick='b97a5c'
@@ -267,7 +245,7 @@ def cathedral(f):
         roof(f,x,h,z,w+.59,d+.71,2.84,clay,3.)
         for k in (-2.47,1.88):f.box(x+k,3.4,z-d*.5,1.46,2.42,.124,'554a42')
     # Towers are different heights. The shorter one has a gently curved crest.
-    for s,height in ((-1,29.52),(1,18.36)):
+    for s,height in ((-1,32.82),(1,18.36)):
         x=-.39+s*8.46
         f.solid(x,25.9,8.02,7.95,height,brick,BRICK)
         for a in (0,s*math.pi*.5):
@@ -279,14 +257,14 @@ def cathedral(f):
             side.box(0,8.04,4.04,8.2,.15,.28,'dcc9b4',STONE,bottom=True)
             if s==-1:
                 for t in (-1,1):
-                    arch(side,t*1.404,22.26,4.027,1.42,3.28,'2d2828','99573f',.231)
-                    side.cyl(t*1.404,23.12,4.22,.595,.75,'736241',12,.266)
-                    side.box(t*1.404,23.89,4.23,.29,1.37,.132,'554333')
-                clock(side,0,27.65,4.181,1.14)
-                for y,w in [(21.23,.2),(26.42,.13),(28.77,.14),(29.27,.23)]:
+                    arch(side,t*1.531,24.09,4.027,1.85,4.06,'302922','b37357',.231)
+                    bell(side,t*1.531,24.8,4.21,1.18,1.09)
+                    side.box(t*1.531,26.01,4.23,.22,1.42,.132,'554333')
+                if a==0:clock(side,0,30.23,4.181,1.573)
+                for y,w in [(22.68,.2),(28.44,.13),(32.09,.14),(32.54,.23)]:
                     side.box(0,y,4.06,8.27,w,.4,'d79e7a',BRICK,bottom=True)
         if s==-1:
-            f.box(x,29.41,25.9,8.72,.53,8.58,'d9a586',BRICK,bottom=True)
+            f.box(x,32.69,25.9,8.10,.29,8.10,'d9a586',BRICK,bottom=True)
             spire(turn(f,x,25.9,0))
         else:
             def crown(q):

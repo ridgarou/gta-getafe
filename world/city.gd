@@ -6,7 +6,7 @@ const SIGN_FONT = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const SURFACES = ["asphalt_02","rectangular_paving","red_bricks_04","red_brick_03",
 	"grey_plaster_02","clay_roof_tiles","concrete_tile_facade","brick_pavement",
 	"grass_ground","aerial_grass_rock","concrete_pavement_02","concrete_pavers_02",
-	"asphalt_02_n","red_bricks_04_n","rectangular_paving_n","bark"]
+	"asphalt_02_n","red_bricks_04_n","rectangular_paving_n","bark","stores","arcades"]
 var city_material = ShaderMaterial.new()
 var aerial:Array[Texture2D]=[]
 var reflection:Texture2D
@@ -93,7 +93,7 @@ func setup(metadata: Dictionary):
 	env.fog_density = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.025
-	env.adjustment_saturation = .974
+	env.adjustment_saturation = .924
 	e.environment = env
 	add_child(e)
 	update_sun(17.25,0)
@@ -119,8 +119,7 @@ func setup(metadata: Dictionary):
 	foliage.shader=preload("res://world/foliage.gdshader")
 	foliage.set_shader_parameter("bark_tex",ImageTexture.create_from_image(tiles.get_layer_data(SURFACES.find("bark"))))
 	foliage.set_shader_parameter("crowns",_array(["crown0","crown1","crown2","crown3"],".png"))
-	# Catalogue order: four street trees, palm, two lanterns, pine, cypress, bush.
-	for k in [0,1,2,3,4,7,8,9]:props[k].surface_set_material(0,foliage)
+	for k in data.foliage:props[int(k)].surface_set_material(0,foliage)
 	_load_placements()
 	for item in data.lights:
 		var cell=Vector2i(floori(item[0]/75.),floori(item[1]/75.))
@@ -179,7 +178,8 @@ func _load_geometry(path: String, is_library: bool) -> Dictionary:
 	var f=FileAccess.open(path,FileAccess.READ)
 	assert(f!=null,path)
 	var magic=f.get_buffer(4).get_string_from_ascii()
-	assert(magic==("K13M" if is_library else "K13Z"))
+	assert(magic=="K13Z" or is_library and magic=="K13M")
+	var compression=FileAccess.COMPRESSION_ZSTD if magic=="K13Z" else FileAccess.COMPRESSION_DEFLATE
 	var tile=f.get_32()
 	var count=f.get_32()
 	var library={}
@@ -191,7 +191,7 @@ func _load_geometry(path: String, is_library: bool) -> Dictionary:
 		var raw_size=f.get_32()
 		var length=f.get_32()
 		if is_library:
-			var surface=_mesh(f.get_buffer(length).decompress(raw_size,FileAccess.COMPRESSION_DEFLATE))
+			var surface=_mesh(f.get_buffer(length).decompress(raw_size,compression))
 			if surface:
 				if drawing and path.ends_with("people.k13"):surface.surface_set_material(0,cloth)
 				library[x+100*level]=surface
@@ -354,9 +354,9 @@ func update_sun(hour: float,time: float,wetness:=0.0):
 	sun.look_at_from_position(dir*60.0,Vector3.ZERO,Vector3.UP)
 	light_color = Color("fff3dc").lerp(Color("ffb278"),evening*.86).lerp(Color("8badff"),night)
 	sun.light_color = light_color
-	sun.light_energy = lerpf(.468,.286,night)*(1.-wetness*.68)
+	sun.light_energy = lerpf(.437,.284,night)*(1.-wetness*.68)
 	env.ambient_light_color = Color("d5e0ed").lerp(Color("829de7"),night)
-	env.ambient_light_energy = lerpf(.593,.451,night)+wetness*.12
+	env.ambient_light_energy = lerpf(.558,.449,night)+wetness*.12
 	env.fog_light_color = Color("a6c4df").lerp(Color("edd3bf"),evening*.78).lerp(Color("313768"),night)
 	env.fog_light_energy = .964
 	sky_mat.set_shader_parameter("sun_dir",dir)

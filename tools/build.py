@@ -18,7 +18,7 @@ OUT = ROOT / "build" / "windows"
 EXE = OUT / "GetafeK13.exe"
 VERSION = re.search(r'config/version="([\d.]+)"', (ROOT / 'project.godot').read_text('utf-8'))[1]
 ARCHIVE = f"GetafeK13-{VERSION}-Windows-x64.zip"
-TESTS = ["world_check", "cerro", "guide", "gameplay", "save"]
+TESTS = ["world_check", "cerro", "guide", "navigation", "gameplay", "save"]
 LICENSES = [ROOT / "docs" / "licencias" / f"Godot-{name}.txt" for name in ("LICENSE", "COPYRIGHT")]
 LICENSES += [ROOT / "docs" / "licencias" / name for name in ("ODbL-1.0.txt", "FUENTES.txt")]
 LICENSES += [ROOT / "assets" / "fonts" / f"{family}-OFL.txt" for family in ("Barlow", "Outfit")]
@@ -26,7 +26,8 @@ LICENSES += [ROOT / "assets" / "fonts" / f"{family}-OFL.txt" for family in ("Bar
 
 def command(*args: str, log: str, success: str = "") -> None:
     print("+", *args, flush=True)
-    result = subprocess.run(args, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
+    result = subprocess.run(args, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
+                            timeout=480 if log in ("export", "import") else 210)
     text = result.stdout + result.stderr
     (ROOT / "build" / (log + ".log")).write_text(text, encoding="utf-8")
     # Godot may return success for a script parse error at startup.
@@ -56,7 +57,7 @@ def check_windows(path: Path) -> None:
         # These maps are opened with FileAccess, not ResourceLoader. The
         # exported game must contain the original JPEG streams unchanged.
         with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as payload:
-            for image in [*sorted((ROOT / "assets" / "materials").glob("*.jpg")), ROOT / "assets" / "postales.jpg", ROOT / "world" / "aerial0.webp", ROOT / "world" / "aerial1.webp"]:
+            for image in [*sorted((ROOT / "assets" / "materials").glob("*.jpg")), ROOT / "assets" / "postales.jpg", ROOT / "world" / "aerial0.webp", ROOT / "world" / "aerial1.webp", ROOT / "world" / "aerial_centre.webp"]:
                 if payload.find(image.read_bytes()) < 0:
                     raise ValueError(f"Missing original texture from embedded data: {image.name}")
 

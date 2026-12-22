@@ -122,6 +122,16 @@ func _radar():
 		panel(x+w+10,y+118,w1,37,Color("07141fec"),7.)
 		symbol("gps",Vector2(x+w+30,y+136),9.,col)
 		txt(goal,x+w+48,y+143,19,PAPER,BLOCK)
+		if !g.turn_hint.is_empty():
+			var hint=g.turn_hint
+			var at=Vector2(x+w+32,y+82)
+			var sign_turn=signf(hint.angle)
+			panel(at.x-22,at.y-27,223.,55.,Color("07141fec"),7.)
+			line(at+Vector2(0,12),at+Vector2(0,-6),col,3.)
+			arrow(at+Vector2(sign_turn*6.,-6.),7.6,0. if sign_turn>0 else PI,col,3.)
+			txt(fmt_dist(hint.distance),at.x+23,at.y-3,19,col,BLOCK)
+			var next=hint.name.replace("Calle ","C/ ").replace("Avenida ","Av. ")
+			fit(next,at.x+23,at.y+17,15,168,PAPER,bold)
 
 func _speed():
 	var car=g.vehicle

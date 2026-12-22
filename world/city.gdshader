@@ -60,7 +60,7 @@ void fragment(){
 	vec2 tangent=vec2(wn.z,-wn.x);
 	vec2 wall=vec2(dot(g,tangent),-p.y);
 	float far_detail=1.-smoothstep(28.,80.,-VERTEX.z);
-	float base=clamp(p.y*.117+.71,.62,1.);
+	float base=clamp(p.y*.133+.645,.57,1.);
 	float polish=.85;
 	vec3 incident=normalize((INV_VIEW_MATRIX*vec4(-VIEW,0.)).xyz);
 	if(k==1 || k==21 || k==22){
@@ -121,7 +121,8 @@ void fragment(){
 		if(facade && abs(wn.y)<.2){
 			vec2 f=fract(UV);
 			vec2 id=floor(UV);
-			float seed=hash(id+floor(vec2(p.x*abs(wn.x),p.z*abs(wn.z))));
+			// The same window must keep the same blind across slanted walls.
+			float seed=hash(id+floor(dot(wn.xz,g)*.347+.51));
 			vec2 q=vec2(abs(f.x-.5),abs(f.y-.53));
 			vec2 size=modern?vec2(.368,.27):(old?vec2(.208,.354):vec2(.265,.247));
 			if(f.y>.94) c*=.93;
@@ -138,6 +139,10 @@ void fragment(){
 						emission+=reflected*far_detail*.102;
 					}
 					if(q.x>size.x-.025 && f.x<.5 || f.y>.53+size.y-.029)c*=.49;
+					float drape=step(.73,fract((f.x+seed)*9.1))*.106;
+					if(seed<.48 && q.x>size.x*(.47+seed*.68)){
+						c=mix(c,vec3(.679,.622,.52)-drape,.64);
+					}
 					if(seed<.32){
 						c=mix(c,vec3(.93,.68,.36),night);
 						emission+=night*vec3(.98,.56,.27)*(.5+seed);
@@ -170,6 +175,56 @@ void fragment(){
 		c*=.86+.15*fract(wall.x*.25);
 		emission=light*.194+c*night*.31;
 		polish=.183;
+	}else if(k>=30 && k<=37){
+		// Shop displays are inset. A restrained view-dependent offset moves the
+		// shelves behind the real mouldings when walking past the glass.
+		float layer=float(k-30);
+		vec2 quadrant=vec2(mod(layer,2.),mod(floor(layer*.5),2.));
+		vec2 drift=vec2(dot(incident.xz,tangent),-incident.y);
+		float facing=clamp(-dot(incident,wn),0.,1.);
+		vec2 box_uv=clamp(UV*.78+.11+drift*.116,vec2(.02),vec2(.98));
+		vec3 inside=material((quadrant+box_uv)*.5,16.+floor(layer*.25));
+		vec3 reflected=sky_glass(reflect(incident,wn),1.35);
+		float edge=pow(1.-facing,3.);
+		float trim=smoothstep(.0,.08,min(min(UV.y,1.-UV.y),min(UV.x,1.-UV.x)));
+		vec3 scene=inside*vec3(.91,.929,.946)*(.63+.37*trim);
+		float glow=k==36?.38:.69;
+		c=mix(scene*.53,reflected,.138+.248*edge);
+		emission=scene*(.326+night*glow)*(.981-.34*edge)+reflected*(.097+.138*edge);
+		polish=.13;
+	}else if(k==38){
+		// Slate shingles over the pavilion and lantern roof.
+		vec2 st=wall*vec2(4.,5.6);
+		st.x+=step(.5,fract(st.y*.5))*.5;
+		c*=.853+.243*hash(floor(st));
+		c*=1.-grid(st,.022)*far_detail*.39;
+		polish=.514-.316*wetness;
+	}else if(k==39){
+		float slat=fract(wall.y*13.);
+		c*=.85+.22*slat-.28*step(.89,slat);
+		c*=.813+.217*material(wall/3.5,4.).g;
+		polish=.58;
+	}else if(k==40){
+		// Light transmission on the underside of the canvas.
+		n=wn.y<0.?-wn:wn;
+		float grain=material(wall*.69,4.).g;
+		c*=.77+.22*grain+.076*noise2(g*2.7);
+		emission=c*(.122-.115*night);
+		polish=.966;
+	}else if(k>=42 && k<=47){
+		// 13 s green, 2 s amber, one second all-red before the other bank.
+		// Keep the cycle synchronised with Navigation.light_state().
+		float phase=mod(clock+(k>=45?16.:0.),32.);
+		int active_lamp=phase<13.?0:phase<15.?1:2;
+		bool on_lamp=(k-42)%3==active_lamp;
+		emission=on_lamp?c*1.17:vec3(0.);
+		c*=on_lamp?.84:.19;
+		polish=.31;
+	}else if(k==41){
+		float foam=noise2(vec2(p.y*11.+clock*5.7,p.x*11.+p.z*7.));
+		emission=sky_glass(reflect(incident,n),2.)*(.18+foam*.25);
+		c*=.32+foam*.49;
+		polish=.156;
 	}else if(k==9){
 		vec2 p1=g*vec2(.64,1.71)+vec2(clock*.13,clock*.061);
 		vec2 b=material(p1*.54,12.).rg*2.-1.;

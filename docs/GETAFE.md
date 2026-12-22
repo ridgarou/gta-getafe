@@ -2,7 +2,7 @@
 
 Las 32 zonas son destinos del GPS. Cada una tiene su propio casete coleccionable. El mapa usa metros locales, con origen en 40,3047° N, 3,731° O. El plano de navegación y el mundo 3D comparten la misma red. Pulsa **M**, elige una zona y marca una ruta. Para ir directamente, usa **F** en el mapa.
 
-La edición jugable contiene 22.180 tramos y 19.796 nodos. Suman unos 893 km de juego contando calzadas desdobladas, enlaces, caminos rurales, vías de servicio y calles peatonales. La cifra no representa los kilómetros oficiales de calles de Getafe. Los nueve talleres y las once estaciones de viaje conectan recorridos cortos con desplazamientos largos.
+La edición jugable contiene 22.180 tramos y 19.796 nodos. Suman unos 893 km de juego contando calzadas desdobladas, enlaces, caminos rurales, vías de servicio y calles peatonales. La cifra no representa los kilómetros oficiales de calles de Getafe. Los nueve talleres y los trece puntos de acceso a estaciones conectan recorridos cortos con desplazamientos largos.
 
 ![La plaza de la Constitución y el Ayuntamiento en el juego](capturas/plaza.png)
 
@@ -101,11 +101,21 @@ Para actualizar los datos desde las fuentes, descarga las entradas originales po
 | [Edificios de Getafe](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/28/28065-GETAFE/A.ES.SDGC.BU.28065.zip) | `python tools/cadastre.py A.ES.SDGC.BU.28065.zip` | `ea960f1be188ae4ead79b8a8612604c8d079f06c56ebe7d9d434ab22733ecaa8` |
 | [MDT05 del Cerro, EPSG 25830](https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion25830_5&SUBSET=x%28441200,442500%29&SUBSET=y%284461500,4462800%29&FORMAT=GEOTIFFINT16) | `python tools/relief.py cerro.tif` | `004820edd7aa3df85958d9b0c122e63bec379db84636d0a75d9d28b8cfc87fba` |
 
-## El plano y las postales de la versión 0.2.0
+## A pie de calle
+
+Pulsa **J** y elige **A pie de calle**, justo debajo de Historia. El paseo sin límite de tiempo empieza en **Getafe Central** y sigue por el **Teatro García Lorca**, **la Cibelina**, **Escuelas Pías**, **calle Madrid**, **plaza de la Constitución**, **la Magdalena**, **Hospitalillo de San José** y **plaza de las Eras**. Si has llegado conduciendo, baja en cada parada. El GPS indica el siguiente punto.
+
+El [cuaderno de referencias](REFERENCIAS.md) recoge los enlaces municipales, las fotos usadas para situar los monumentos y las decisiones que siguen siendo aproximadas. El generador de edificios utiliza perfiles simplificados de alturas, épocas y retranqueos. En esta edición 4.884 volúmenes del juego usan ajustes de plantas, 346 tienen retranqueos y 338 fachadas incluyen bajos comerciales detallados. Hay 3.103 frentes de adosados y 3.748 módulos de miradores. Son recuentos del modelo de juego, no un censo de viviendas.
+
+Se han alineado 2.007 pasos de peatones y 159 accesos con semáforos. El tráfico frena en las fases correspondientes. Los coches aparcados en las calles se eligen entre 5.246 posiciones candidatas y se cargan por proximidad. La densidad cambia con el ajuste de tráfico.
+
+## El plano y las postales
 
 **M** abre el mapa sobre una fotografía aérea. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
 
-Pulsa **Tab** en el mapa para ver la lista de 28 lugares. Elige una miniatura con las flechas. Pulsa **Intro** para marcar la ruta o **F** para viajar directamente. Al llegar a pie pulsa **P**, mueve el ratón para encuadrar, ajusta el zoom con la rueda y pulsa **Espacio**. Con **C** alternas entre el encuadre de la postal y una vista de Álex. Los lugares elevados cuentan con un punto de llegada a ras de suelo.
+Abre **M** y pulsa **B** o haz clic en la caja de búsqueda. Prueba «Calle Madrid», «Sector 3», «Perales del Rio» o «Cerro de los Angeles». Con **Intro** marcas una ruta hacia el resultado. **Inicio** vuelve a centrar el plano y **Fin** encuadra el municipio. Al acercarte verás manzanas y flechas de sentido único. La zona central dispone de una capa aérea adicional de 4096 × 4096 píxeles para 1.280 × 1.280 metros.
+
+Pulsa **Tab** en el mapa para ver la lista de 40 lugares. Elige una miniatura con las flechas. Pulsa **Intro** para marcar la ruta o **F** para viajar directamente. Al llegar a pie pulsa **P**, mueve el ratón para encuadrar, ajusta el zoom con la rueda y pulsa **Espacio**. Con **C** alternas entre el encuadre de la postal y una vista de Álex. Los lugares elevados cuentan con un punto de llegada a ras de suelo.
 
 | | |
 | --- | --- |
@@ -121,5 +131,7 @@ Los relieves de la fachada del teatro, el patio porticado, el edificio circular 
 Obra derivada de PNOA, consulta 2026, CC BY 4.0 scne.es e ign.es. El juego incluye el mosaico sin depender de un servidor. El terreno de fondo usa la misma fotografía en las vistas lejanas. Las zonas urbanas conservan los modelos y texturas de calle a corta distancia.
 
 Con GDAL (WEBP), curl y Python, ejecuta `python tools/pnoa.py /ruta/cache` para regenerar las dos páginas de 4096 × 4096 píxeles desde el [servicio WMS del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities). Las 32 peticiones usan la misma transformación de coordenadas que el extracto de OpenStreetMap. Las sumas originales están en [pnoa.sha256](../tools/data/pnoa.sha256). El proveedor puede actualizar el vuelo de referencia. Se puede verificar la proyección del callejero con `python tests/atlas.py` y Pillow.
+
+La ampliación del Centro se obtiene con `python tools/centre_map.py /ruta/cache`. El resumen de su imagen fuente está en [centre.sha256](../tools/data/centre.sha256). El archivo de edificios de Getafe citado en la tabla sirve también para ejecutar `python tools/skyline.py A.ES.SDGC.BU.28065.zip` después de actualizar el extracto OSM. El resultado [skyline.json.gz](../tools/data/skyline.json.gz) contiene 13.371 perfiles de juego referenciados por su vía OSM, sin identificadores catastrales. Ejecuta `python tools/city.py` para aplicar los cambios.
 
 Para actualizar las miniaturas del mapa con el propio juego, ejecuta `godot --audio-driver Dummy --resolution 960x540 --script res://tests/postcards.gd -- /ruta/capturas --sheet` con una pantalla gráfica disponible.

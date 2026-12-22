@@ -18,6 +18,11 @@ from districts import district_landmarks
 from civic import civic_landmarks
 from arenas import coliseum, ring
 from props import Catalogue
+from paseo import shopping_street
+from plazas import plazas
+import barrios
+import crossings
+import parking
 
 ROOT=Path(__file__).resolve().parents[1]/'world'
 ASPHALT='626268'
@@ -92,6 +97,9 @@ class City(Model):
 
     def try_plant(self,x,z,s=1,kind=None,gap=3.55):
         if math.dist((x,z),TOWN)<26.1 or math.dist((x,z),HILL)<170:return
+        if barrios.reserved(x,z) or (-25<x<-10 and -267<z<-246):return
+        if 125<x<141 and 76<z<89:return  # West door of La Magdalena
+        if 442<x<500 and -329<z<-178:return
         if math.hypot(x-1302.,z+2257.)<14.:return
         if math.dist((x,z),STADIUM)<94 or math.hypot(x-1632,z+1128)<44:return
         if not self.free(x,z,.85*s):return
@@ -185,6 +193,7 @@ class City(Model):
 
     def roads(self):
         g=self.g
+        circles={i for a,b,*_,ring in g.edges if ring for i in (a,b)}
         for p in g.nodes:
             if g.graph.degree[p]==0:continue
             width,title,kind,oneway,circle=max((g.graph[p][n]['info'] for n in g.graph[p]),key=lambda v:v[0])
@@ -228,20 +237,21 @@ class City(Model):
                         if r>=6.3 and oneway:
                             line(j,min(j+3.46,high),-r*.49,.111)
                             line(j,min(j+3.46,high),r*.49,.111)
-                if length>20 and kind in (0,2) and r<5.8 and not circle:
-                    for t,s,node in [(6.,1,a),(length-6.,-1,b)]:
-                        if g.graph.degree[g.nodes[node]]<3:continue
-                        for band in range(-int(r)+1,int(r)):
-                            line(min(t,t+2.76*s),max(t,t+2.76*s),band,.49,LINE,.067)
-                        if (not oneway or s<0):
-                            line(min(t+3.58*s,t+3.87*s),max(t+3.58*s,t+3.87*s),-s*r*.48,r*.86)
+                if not circle and length>19 and kind in (0,2):
+                    for near,sign,t in [(a,-1,6.52),(b,1,length-6.52)]:
+                        if near not in circles or sign<0 and oneway:continue
+                        px,pz=pos(t,sign*(r+.644))
+                        if self.free(px,pz,.317):
+                            self.add("yield",px,.045,pz,math.atan2(-u*sign,-v*sign))
             if length<12 or kind==4:continue
+            if kind==3 and name=='Calle Madrid':continue
             if 312<x<572 and -1251<z<-1060:continue
             old=kind==3 and math.hypot(x+76,z+68)<1095
             for side in (-1,1):
                 yaw=math.atan2(side*v,-side*u)
                 for j in range(8 if side==1 else 21,int(length-5),28 if old else 33):
                     f,h=pos(j,side*(r+.77 if not old else r-.55))
+                    if -27<f<-6 and -266<h<-244:continue
                     if math.dist((f,h),TOWN)<22 or not self.free(f,h,.28):continue
                     self.add('lantern' if old else 'lamp',f,.035,h,yaw,1.05 if major else .96)
                     self.lights.append((f,h))
@@ -256,12 +266,11 @@ class City(Model):
                         if self.rnd(0,1)>.55:continue
                         f,h=pos(j,side*(r+1.42))
                         self.try_plant(f,h,self.rnd(.68,1.08),'tree'+str(k%4),5.2)
-            if major and length>66 and r<5.6 and g.graph.degree[g.nodes[a]]>=3:
-                f,h=pos(7.5,-(r+.46))
-                if self.free(f,h,.32):self.add('signal',f,.02,h,math.atan2(u,v))
             if kind==3 and old and length>24:
                 f,h=pos(length*.51,(r-.63)*(1 if k%2 else -1))
                 if math.hypot(f-136.,h-81.)>14.1 and self.free(f,h,1.38):self.add('table',f,.06,h,math.atan2(u,v),.75)
+
+        crossings.build(self)
 
     def river(self):
         coords=list(self.g.river.coords)
@@ -371,6 +380,10 @@ class City(Model):
         for i in range(5):self.add('bollard',-68.74-i*2.15,.077,-52.24+1.05*i,.13)
         district_landmarks(self)
         civic_landmarks(self)
+        shopping_street(self)
+        plazas(self)
+        barrios.landmarks(self)
+        parking.perales_signs(self)
         coliseum(self)
         ring(self)
         f=Frame(self,580.,800.)
@@ -443,17 +456,19 @@ class City(Model):
 
     def build(self):
         start=time.monotonic()
-        for step in (buildings,City.ground,City.roads,City.landmarks,City.river,City.plants,City.services):
+        for step in (buildings,City.ground,City.roads,City.landmarks,City.river,City.plants,City.services,parking.build):
             step(self)
             print(f'{time.monotonic()-start:.1f} s  {step.__name__}  {sum(b.count for b in self.buffers.values()):,} vertices',flush=True)
         self.serialize(ROOT/'city.k13')
         self.cat.save(ROOT)
-        data=dict(bounds=BOUNDS,areas=AREAS,nodes=self.g.nodes,edges=self.g.edges,
+        foliage=[idx for key,idx in self.cat.names.items()
+                 if key.startswith("tree") or key in ("palm","pine","cypress","bush")]
+        data=dict(foliage=foliage,signals=self.signals,crossings=self.crossings,bounds=BOUNDS,areas=AREAS,nodes=self.g.nodes,edges=self.g.edges,
             districts=self.g.districts,perimeter=self.g.boundary,river=list(self.g.river.coords),
             lakes=[list(lake.exterior.coords) for lake in self.lakes],
             bank=BANK,docks=self.g.docks,hill=HILL,terrain=self.relief.data,airfield=AIRFIELD,spawn=START,sport=TOWN,
             polygons=self.polygons,bridges=self.bridges,labels=self.labels,hits=self.hits,
-            parked=self.parked,garages=self.garages,stations=self.metros,points=self.points,
+            parking=self.parking,parked=self.parked,garages=self.garages,stations=self.metros,points=self.points,
             lights=[(x,z,self.relief.at(x,z)) for x,z in self.lights],ramps=self.ramps)
         def clean(v):
             if isinstance(v,float):return round(v,4)

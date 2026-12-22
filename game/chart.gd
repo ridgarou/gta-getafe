@@ -5,7 +5,9 @@ const MINI=Rect2(44,562,259,155)
 const LAND=Color("17323b")
 const PAGES=[preload("res://world/atlas0.png"),preload("res://world/atlas1.png")]
 const OVERVIEW=.054
-const HOME=Vector2(2240,216)
+const LOCAL_ZOOM=14.0
+const MAX_ZOOM=78.0
+var layer=preload("res://game/cartography.gd").new()
 enum {ZONES,PLACES,SHOPS,TRANSIT,TAPES}
 const LAYERS=["Zonas","Lugares","Talleres","Transporte","Casetes"]
 var aerial:=true
@@ -34,6 +36,8 @@ func setup(game):
 	initialize(game)
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	clip_contents=true
+	add_child(layer)
+	layer.setup(self)
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func use(big:bool):
@@ -43,8 +47,8 @@ func use(big:bool):
 	position=rect.position
 	size=rect.size
 	if big:
-		center=HOME if g.focus2().x<6100. else g.focus2()
-		zoom=2.14
+		center=g.focus2()
+		zoom=LOCAL_ZOOM
 		mag=OVERVIEW*zoom
 		turn=0.
 		drag=false
@@ -64,7 +68,18 @@ func update_view():
 		mag=clampf(1.11-speed*.011,.491,1.11)
 		if g.vehicle and g.vehicle.drive_type=="air":mag=.359
 	else:mag=OVERVIEW*zoom
+	layer.sync()
 	queue_redraw()
+
+func frame_city():
+	zoom=1.
+	center=g.nav.bounds.get_center()
+	update_view()
+
+func follow_player():
+	zoom=LOCAL_ZOOM
+	center=g.focus2()
+	update_view()
 
 func project(v:Vector2)->Vector2:
 	return (v-center).rotated(turn)*mag+size*Vector2(.5,.5 if full else .596)
@@ -74,7 +89,7 @@ func over_map(v:Vector2):
 	return Rect2(position,size).has_point(v)
 func zoom_in(factor:float,local:Vector2):
 	var before=unproject(local)
-	zoom=clampf(zoom*factor,1.,30.5)
+	zoom=clampf(zoom*factor,1.,MAX_ZOOM)
 	mag=zoom*OVERVIEW
 	center+=(before-unproject(local))
 	if zoom<=1.:center=g.nav.bounds.get_center()
@@ -161,31 +176,16 @@ func _streets(occupied:Array):
 	for entry in names:
 		var loc=project(entry[1])
 		if !Rect2(Vector2(24,16),size-Vector2(48,32)).has_point(loc):continue
-		if label_text(entry[0],loc,bold,14,Color("fff3d3"),occupied):
+		if label_text(entry[0],loc,bold,16 if mag>1.3 else 14,Color("fff3d3"),occupied):
 			occupied.append(Rect2(loc-Vector2(72,29),Vector2(144,58)))
 			shown+=1
-			if shown>=21:break
+			if shown>=24:break
 
 func _draw():
 	if !g or !g.booted:return
 	var p=g.focus2()
 	var viewport=Rect2(Vector2.ZERO,size)
 	pickables.clear()
-	draw_rect(viewport,LAND)
-	var scale2=Vector2(mag,mag)
-	draw_set_transform(project(g.nav.bounds.position),turn,scale2)
-	var w=g.nav.bounds.size.x*.5
-	for page in range(2):
-		var area=Rect2(w*page,0,w,g.nav.bounds.size.y)
-		if full and aerial and g.city.aerial.size()==2:
-			draw_texture_rect(g.city.aerial[page],area,false,Color(.83,.88,.92))
-			draw_texture_rect(PAGES[page],area,false,Color(1.,1.,1.,.12))
-			if page==0:
-				var base=Rect2(g.nav.airfield.position-g.nav.bounds.position,g.nav.airfield.size)
-				var factor=Vector2(PAGES[0].get_size())/area.size
-				draw_texture_rect_region(PAGES[0],base,Rect2(base.position*factor,base.size*factor),Color(1.,1.,1.,.43))
-		else:draw_texture_rect(PAGES[page],area,false)
-	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 	var occupied=[Rect2(10,size.y-45,658,41),Rect2(10,10,148,38),Rect2(size.x-124,size.y-52,109,38),Rect2(size.x-57,4,50,53)]
 	if g.route.size()>1:
 		var path=PackedVector2Array()
@@ -271,7 +271,11 @@ func _draw():
 		panel(size.x-119,size.y-48,103,34,Color("061525ce"),6)
 		panel(15,size.y-33,633 if aerial else 358,23,Color("061525dc"),4)
 		txt("© OpenStreetMap contributors  ·  openstreetmap.org/copyright"+("   /   Obra derivada de PNOA 2026 · CC BY 4.0 scne.es" if aerial else ""),23,size.y-17,12,PAPER,bold)
-		var len_scale=(50. if mag>1. else 100. if mag>.41 else 250. if mag>.16 else 500. if mag>.081 else 1000.)*mag
+		var len_scale=10.*mag
+		for metres in [1000.,500.,250.,100.,50.,25.,20.]:
+			if metres*mag<=82.:
+				len_scale=metres*mag
+				break
 		line(Vector2(size.x-108,size.y-25),Vector2(size.x-108+minf(len_scale,82.),size.y-25),PAPER,2.)
 		txt(fmt_dist(minf(len_scale,82.)/mag),size.x-26,size.y-29,13,PAPER,BLOCK,2)
 		dot(Vector2(size.x-30,29),18.,INK)

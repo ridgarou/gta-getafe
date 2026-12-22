@@ -62,12 +62,28 @@ func start():
 		game.set_state(view)
 		game.msg_time=0.
 		await snap(view)
+		if view=="jobs":
+			game.ui.selected=1
+			await snap("paseo")
 		if view=="map":
 			game.ui.chart.center=Vector2(-45,-270)
 			game.ui.chart.zoom=16.
 			await snap("centro")
+			game.ui.chart.center=Vector2(70,-156)
+			game.ui.chart.zoom=46.
+			await snap("magdalena")
 			game.ui.chart.aerial=false
 			await snap("plano")
+			game.ui.chart.frame_city()
+			await snap("termino")
+			game.ui.chart.follow_player()
+			game.ui._begin_search()
+			game.ui._search_text("Madrid")
+			await snap("buscar")
+			game.ui._pick_result(game.ui.search_rows[0])
+			game.ui.chart.zoom=36.
+			await snap("rutamadrid")
+			game.ui._clear_gps()
 			game.ui.chart.use(true)
 			game.ui.chart.aerial=true
 			game.ui._filter()

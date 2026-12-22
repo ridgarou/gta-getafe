@@ -29,6 +29,10 @@ const SETTING_HELP=[
 ]
 var selection_id:=""
 var selected_data=null
+var directory=preload("res://game/map_search.gd").new()
+var searching:=false
+var search_query:=""
+var search_rows:=[]
 var map_area:=0
 var map_filter:=Chart.ZONES
 var postcards:ImageTexture
@@ -51,6 +55,7 @@ func setup(game):
 	dealer_list=g.fleet.types.keys()
 
 func change(mode:String):
+	searching=false
 	since=0.
 	scroll=0
 	selected=0
@@ -183,7 +188,7 @@ func _title():
 	else:
 		var end=cap(x,y2,"INTRO","Aceptar")
 		cap(end,y2,"↑ ↓","Elegir")
-	txt("K13   /   V. 0.2.0",1373,765,15,ink(PAPER,.85),display,2)
+	txt("K13   /   V. "+ProjectSettings.get_setting("application/config/version"),1373,765,15,ink(PAPER,.85),display,2)
 	bg(1331,741,43,3,HONEY)
 
 func _pause():
@@ -284,7 +289,7 @@ func _help():
 	button(1174,746,211,44,"Volver","back",null,"exit")
 
 func _credits():
-	header("CRÉDITOS","Getafe · Kilómetro 13    /    Edición 0.2.0")
+	header("CRÉDITOS","Getafe · Kilómetro 13    /    Edición "+ProjectSettings.get_setting("application/config/version"))
 	panel(54,154,1332,536,PANEL)
 	txt("KILÓMETRO 13",88,245,80,PAPER,SPEED)
 	paragraph("Mundo abierto ambientado en Getafe. Los personajes, la historia, los vehículos y el aeroclub son ficticios.",91,289,782,22,LIGHT,med,7)
@@ -317,19 +322,23 @@ func _list_top(title:String,amount:int,amount_viewed:int):
 func _jobs():
 	header("ENCARGOS","Historia de Radio 13 y actividades repetibles")
 	var j=g.jobs
-	var n=j.EXTRAS.size()+1
+	# Keep saved job IDs stable but make the walking route easy to find.
+	var order=range(-1,j.EXTRAS.size())
+	order.erase(j.WALK)
+	order.insert(1,j.WALK)
+	var n=order.size()
 	_list_top("AGENDA",n,9)
 	var finished=j.story>=j.CHAPTERS.size()
 	var k=mini(j.story,j.CHAPTERS.size()-1)
 	for i in mini(9,n-scroll):
-		var id=i+scroll-1
+		var id=order[i+scroll]
 		var record=j.CHAPTERS[k] if id<0 else j.EXTRAS[id]
 		var current=j.active and j.index==id
 		var done=finished if id<0 else j.rewards.has(id)
 		var title="Historia" if id<0 else record[0]
 		var note="EN CURSO" if current else "COMPLETADO" if done else euros(record[3])
 		button(55,197+58*i,529,52,title,"job",id,"story" if id<0 else "flag",note,current)
-	var id=clampi(scroll+selected-1,-1,j.EXTRAS.size()-1)
+	var id=order[clampi(scroll+selected,0,n-1)]
 	var record=j.CHAPTERS[k] if id<0 else j.EXTRAS[id]
 	var chapter=id==-1
 	var current=j.active and j.index==id
@@ -487,12 +496,68 @@ func _postcard():
 	symbol("photo",Vector2(91,447),8.,MINT)
 	txt("%02d / %02d"%[index+1,g.Guide.VIEWS.size()],108,452,15,PAPER,BLOCK)
 
+func _search_text(value:String):
+	search_query=value.left(48)
+	search_rows=directory.find_places(search_query)
+	scroll=0
+	selected=0
+	mouse_nav=false
+	items.clear()
+	chart.preview=-1
+	queue_redraw()
+
+func _begin_search():
+	directory.build(g)
+	searching=true
+	map_filter=Chart.ZONES
+	chart.show_layers=Chart.ZONES
+	browse_postcards=false
+	_search_text("")
+
+func _end_search():
+	searching=false
+	selected=0
+	scroll=0
+	items.clear()
+	queue_redraw()
+
+func _pick_result(row):
+	_end_search()
+	chart.selected_point=row[1]
+	chart.selected_name=row[0]
+	chart.selected_area=g.nav.area(row[1])[0]
+	chart.center=row[1]
+	chart.zoom=13. if row[3]==0 else 21.
+	chart.update_view()
+	g.waypoint_to(row[1],row[0])
+
+func search_key(event)->bool:
+	if !searching or !(event is InputEventKey) or !event.pressed:return false
+	match event.keycode:
+		KEY_ESCAPE:_end_search()
+		KEY_ENTER,KEY_KP_ENTER:
+			var id=scroll+selected
+			if id>=0 and id<search_rows.size():_pick_result(search_rows[id])
+		KEY_DOWN,KEY_UP:
+			var index=clampi(scroll+selected+(1 if event.keycode==KEY_DOWN else -1),0,maxi(search_rows.size()-1,0))
+			scroll=clampi(scroll,maxi(index-8,0),index)
+			selected=index-scroll
+			mouse_nav=false
+		KEY_BACKSPACE:_search_text(search_query.left(maxi(search_query.length()-1,0)))
+		KEY_DELETE:_search_text("")
+		_:
+			if event.unicode>=32 and event.unicode!=127 and !event.ctrl_pressed and !event.meta_pressed:
+				_search_text(search_query+String.chr(event.unicode))
+	get_viewport().set_input_as_handled()
+	return true
+
+
 func _map():
 	var guide=map_filter==Chart.PLACES
-	header("MAPA","Elige una vista. Intro marca la ruta, F viaja y P abre la cámara al llegar." if guide else "Selecciona un punto o una zona. Arrastra para mover el plano.")
+	header("MAPA","Escribe un nombre. Usa ↑ ↓ para elegir, Intro para marcar la ruta y Esc para cancelar." if searching else "Intro marca la ruta, F viaja y P abre la cámara al llegar." if guide else "Arrastra para mover el plano. Inicio te centra y Fin muestra todo el municipio.")
 	draw_rect(Chart.FULL.grow(3.),Color("7896a0a9"),false,1.5)
 	panel(53,144,337,593,PANEL)
-	txt(Chart.LAYERS[map_filter].to_upper(),74,182,21,MINT,display)
+	txt("RESULTADOS" if searching else Chart.LAYERS[map_filter].to_upper(),74,182,21,MINT,display)
 	var map_rows=_map_rows()
 	var n=map_rows.size()
 	var visible_count=list_capacity()
@@ -506,20 +571,23 @@ func _map():
 		var track=44.*visible_count-5.
 		bg(381,198,3,track,LINE)
 		bg(381,198+track*scroll/n,3,track*visible_count/n,MINT)
-	elif n==0:txt("Colección completa",74,236,19,HONEY,bold)
+	elif n==0:txt("Sin resultados" if searching else "Colección completa",74,236,19,HONEY,bold)
 	if guide:_postcard()
 	bg(74,608,291,1,LINE)
 	var label=g.Guide.VIEWS[chart.preview][0] if guide and browse_postcards and chart.preview>=0 else chart.selected_name
 	fit(label,74,639,20,284,PAPER,bold)
-	txt("CAPA    /    %d DE %d"%[map_filter+1,Chart.LAYERS.size()],75,663,14,FADE,display)
+	txt("BUSCAR EN GETAFE" if searching else "CAPA    /    %d DE %d"%[map_filter+1,Chart.LAYERS.size()],75,663,14,FADE,display)
 	button(67,678,141,42,"Capa","filter")
 	button(222,678,151,42,"Viajar","go",null,"travel")
 	button(1174,746,211,44,"Volver","back",null,"exit")
+	var hint=(search_query+"▏") if searching else "Buscar calle, barrio o lugar"
+	button(294,40,468,45,hint,"search" if !searching else "cancel_search",null,"pin","B" if !searching else "ESC",searching)
 	var upcoming=Chart.LAYERS[(map_filter+1)%Chart.LAYERS.size()]
 	cap(687,777,"O","Callejero" if chart.aerial else "Vista aérea",PAPER)
 	cap(894,777,"RB" if g.pad else "TAB","Ver "+upcoming.to_lower(),MINT)
 
 func _map_rows():
+	if searching:return search_rows
 	var rows=[]
 	if map_filter==Chart.ZONES:
 		for area in g.nav.data.areas:rows.append([area[1],Vector2(area[2],area[3])])
@@ -596,7 +664,12 @@ func _activate(id:int,d:=1):
 		"paint","outfit":g.customize(action,int(value))
 		"tune","fix":g.customize(action)
 		"filter":_filter(d)
+		"search":_begin_search()
+		"cancel_search":_end_search()
 		"map_point":
+			if searching:
+				_pick_result(value)
+				return
 			if map_filter==Chart.PLACES:_show_view(scroll+id)
 			chart.selected_point=value[1]
 			chart.selected_name=value[0]
@@ -632,6 +705,7 @@ func _clear_gps():
 	g.notify_user("GPS restablecido")
 
 func _filter(d:=1):
+	searching=false
 	map_filter=posmod(map_filter+d,Chart.LAYERS.size())
 	chart.show_layers=map_filter
 	scroll=0
@@ -644,6 +718,7 @@ func _filter(d:=1):
 	queue_redraw()
 
 func _map_travel():
+	if searching and selected+scroll<search_rows.size():_pick_result(search_rows[selected+scroll])
 	if map_filter==Chart.PLACES and browse_postcards and chart.preview>=0:
 		var row=g.Guide.VIEWS[chart.preview]
 		g.travel(row[1],row[0])
@@ -663,6 +738,7 @@ func handle(event,key):
 			if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and !event.pressed and chart.drag:
 				chart.drag=false
 				if !chart.moved and chart.over_map(cursor):
+					if searching:_end_search()
 					chart.select_pos(local)
 					if map_filter==Chart.PLACES:
 						var view=g.Guide.nearest(chart.selected_point,.5)
@@ -711,6 +787,12 @@ func handle(event,key):
 				_show_view(scroll+selected)
 	if key==0:return
 	match key:
+		KEY_B:
+			if g.state=="map":_begin_search()
+		KEY_HOME:
+			if g.state=="map":chart.follow_player()
+		KEY_END:
+			if g.state=="map":chart.frame_city()
 		KEY_O:
 			if g.state=="map":chart.aerial=!chart.aerial
 		KEY_M:

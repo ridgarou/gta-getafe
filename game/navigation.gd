@@ -5,8 +5,10 @@ const EDGE_BIN := 128.0
 var data: Dictionary
 var nodes := PackedVector2Array()
 var star := AStar2D.new()
+var drive_star := AStar2D.new()
 var neighbors := []
 var lanes := {}
+var signals := {}
 var zones := {}
 var bins := {}
 var roads := {}
@@ -54,16 +56,19 @@ func build(source:Dictionary):
 	spawn=vec(data.spawn)
 	bank=data.bank
 	star.reserve_space(data.nodes.size()+4)
+	drive_star.reserve_space(data.nodes.size()+4)
 	for r in data.areas:zones[r[0]]=r
 	for v in data.nodes:
 		var p = vec(v)
 		star.add_point(nodes.size(),p)
+		drive_star.add_point(nodes.size(),p)
 		nodes.append(p)
 		neighbors.append([])
 	for row in data.edges:
 		var a=int(row[0])
 		var z=int(row[1])
 		star.connect_points(a,z)
+		drive_star.connect_points(a,z,row[5]!=1)
 		neighbors[a].append(z)
 		neighbors[z].append(a)
 		lanes[Vector2i(a,z)]=row
@@ -71,6 +76,10 @@ func build(source:Dictionary):
 		var r = Rect2(nodes[a],nodes[z]-nodes[a]).abs()
 		_distribute(roads,r,EDGE_BIN,row)
 		_all_roads.append(row)
+	for light in data.signals:
+		var pair=Vector2i(light[0],light[1])
+		if !signals.has(pair):signals[pair]=[]
+		signals[pair].append([Vector2(light[2],light[3]),int(light[4])])
 	for h in data.polygons:
 		var poly:=PackedVector2Array()
 		var r:=Rect2(Vector2(h[0][0],h[0][1]),Vector2.ZERO)
@@ -168,6 +177,34 @@ func near_street(p:Vector2)->Dictionary:
 func direction(a:int,b:int)->Vector2:
 	return nodes[a].direction_to(nodes[b])
 
+static func light_state(time:float,phase:int)->int:
+	# Return green, amber or red. The city shader uses the same simulated clock.
+	var now=fposmod(time+16.*phase,32.)
+	return 0 if now<13. else 1 if now<15. else 2
+
+func _stop_distance(a:int,b:int,p:Vector2,speed:float,time:float,offset:float)->float:
+	var key=Vector2i(a,b)
+	if !signals.has(key):return INF
+	var dir=direction(a,b)
+	var nearest=INF
+	for signal_row in signals[key]:
+		var color=light_state(time,signal_row[1])
+		if color==0:continue
+		var distance=(signal_row[0]-p).dot(dir)+offset-2.89
+		if distance<-.89:continue
+		# When the lamp turns amber, finish crossing if already too close.
+		if color==1 and speed>3.7 and distance<speed*speed/20.:continue
+		nearest=minf(nearest,maxf(0.,distance))
+	return nearest
+
+func signal_limit(a:int,b:int,c:int,p:Vector2,front:float,speed:float,time:float)->float:
+	var gap=_stop_distance(a,b,p,speed,time,-front)
+	var reach=(nodes[b]-p).dot(direction(a,b))
+	if reach<32. and c!=a:
+		gap=minf(gap,_stop_distance(b,c,nodes[b],speed,time,reach-front))
+	if gap==INF:return INF
+	return minf(gap*1.65,sqrt(12.*gap)) if gap>.083 else 0.
+
 func lane(a:int,b:int)->Vector2:
 	var e=lanes[Vector2i(a,b)]
 	var w=float(e[2])
@@ -178,34 +215,62 @@ func lane(a:int,b:int)->Vector2:
 	elif e[5]==1:offset=maxf(0.,(w-4.)*.52)
 	return Vector2(-d.y,d.x)*offset
 
-func path(p:Vector2,goal:Vector2,fly:=false)->PackedVector2Array:
+func _linked_path(origin:Dictionary,finish:Dictionary,driving:bool)->PackedVector2Array:
+	var graph=drive_star if driving else star
+	var first=lanes[Vector2i(origin.a,origin.b)]
+	var last=lanes[Vector2i(finish.a,finish.b)]
+	var one=driving and first[5]==1
+	var one_last=driving and last[5]==1
+	if origin.a==finish.a and origin.b==finish.b and (!one or (finish.p-origin.p).dot(direction(origin.a,origin.b))>=0):
+		return PackedVector2Array([origin.p,finish.p])
+	# Insert projected endpoints as a source and a sink. Connecting both ends
+	# of a one-way street would let A* drive against traffic to save a turn.
+	var a=nodes.size()
+	var b=a+1
+	graph.add_point(a,origin.p)
+	graph.add_point(b,finish.p)
+	if !one:graph.connect_points(a,origin.a,false)
+	graph.connect_points(a,origin.b,false)
+	graph.connect_points(finish.a,b,false)
+	if !one_last:graph.connect_points(finish.b,b,false)
+	var mid=graph.get_point_path(a,b)
+	graph.remove_point(b)
+	graph.remove_point(a)
+	return mid
+
+func path(p:Vector2,goal:Vector2,fly:=false,driving:=false)->PackedVector2Array:
 	var pts:=PackedVector2Array([p])
-	if fly or p.distance_to(goal)<15.:
+	if fly or p.distance_to(goal)<(3. if driving else 15.):
 		pts.append(goal)
 		return pts
 	var start=near_street(p)
 	var end=near_street(goal)
-	# Project both endpoints onto their edges, then let A* choose the
-	# best direction at both ends in a single search.
-	if start.a==end.a and start.b==end.b:
-		pts.append(start.p)
-	else:
-		var a=nodes.size()
-		var b=a+1
-		star.add_point(a,start.p)
-		star.add_point(b,end.p)
-		star.connect_points(a,start.a)
-		star.connect_points(a,start.b)
-		star.connect_points(b,end.a)
-		star.connect_points(b,end.b)
-		var mid=star.get_point_path(a,b)
-		star.remove_point(b)
-		star.remove_point(a)
-		for point in mid:
-			if point.distance_to(pts[-1])>.4:pts.append(point)
-	if end.p.distance_to(pts[-1])>.4:pts.append(end.p)
+	var mid=_linked_path(start,end,driving)
+	# The extract has a few disconnected one-way stubs. Keep a usable route
+	# for those endpoints through the shared free-roam network.
+	if mid.is_empty() and driving:mid=_linked_path(start,end,false)
+	for point in mid:
+		if point.distance_to(pts[-1])>.4:pts.append(point)
 	if goal.distance_to(pts[-1])>.4:pts.append(goal)
 	return pts
+
+func next_turn(points:PackedVector2Array)->Dictionary:
+	# Positive signed angles point right in the east/south map frame.
+	if points.size()<3:return {}
+	var distance=0.
+	var before=Vector2.ZERO
+	for i in range(1,points.size()):
+		var length=points[i-1].distance_to(points[i])
+		var heading=points[i-1].direction_to(points[i])
+		if length>2.65:
+			var angle=before.angle_to(heading)
+			if before!=Vector2.ZERO and absf(angle)>.605 and distance>3.2 and i<points.size()-1:
+				var street=near_street(points[i-1].lerp(points[i],.5))
+				return {"angle":angle,"distance":distance,"name":street.name}
+			before=heading
+		distance+=length
+	return {}
+
 
 func route_length(points:PackedVector2Array)->float:
 	var amount=0.
