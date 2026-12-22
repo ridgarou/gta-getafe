@@ -1,0 +1,105 @@
+name: Getafe para Windows
+run-name: Getafe Windows · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_city:
+        description: Regenerar las mallas y el callejero desde los datos versionados
+        type: boolean
+        default: false
+      screenshots:
+        description: Comprobar sombreadores y adjuntar capturas 3D del juego
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Pruebas y compilación x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      XDG_DATA_HOME: ${{ github.workspace }}/../godot-k13/data
+      GODOT: ${{ github.workspace }}/../godot-k13/Godot_v4.7.2-stable_linux.x86_64
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../godot-k13
+          key: editor-windows-x64-${{ runner.arch }}-${{ hashFiles('tools/godot_ci.py') }}
+      - name: Verificar el editor y las plantillas oficiales
+        run: python tools/godot_ci.py ../godot-k13
+      - name: Preparar herramientas
+        run: python -m pip install "Pillow>=10,<14"
+      - name: Reconstruir Getafe
+        if: inputs.rebuild_city
+        run: |
+          python -m pip install -r tools/requirements-map.txt
+          python tools/city.py
+      - name: Comprobar el mapa, ejecutar las pruebas y empaquetar
+        run: |
+          python tests/atlas.py
+          python tools/build.py
+          cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Preservar el juego y su suma de verificación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Getafe-Windows-x64
+          path: |
+            dist/GetafeK13-*-Windows-x64.zip
+            dist/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 10
+      - name: Probar el renderizado mediante Mesa
+        if: inputs.screenshots
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+          mkdir -p build/fotos
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --audio-driver Dummy --resolution 1152x648 --script res://tests/locations.gd -- "$PWD/build/fotos" madrid torre c212 cerro pergola > build/fotos.log 2>&1
+          cat build/fotos.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/fotos.log; then exit 1; fi
+          for p in madrid torre c212 cerro pergola; do test -s "build/fotos/$p.png"; done
+      - name: Conservar registros y capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Registros-y-capturas
+          path: |
+            build/*.log
+            build/fotos/
+          retention-days: 10
+  windows:
+    name: Arranque del ZIP en Windows
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/smoke.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Getafe-Windows-x64
+          path: dist
+      - name: Verificar el ZIP y lanzar GetafeK13.exe
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/smoke.py dist
