@@ -1,32 +1,24 @@
-[**Descargar el juego para Windows 11 x64 (ZIP, 99,3 MiB)**](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt)
+[**Descargar GetafeK13-0.3.0-Windows-x64.zip**](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/GetafeK13-0.3.0-Windows-x64.zip) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/SHA256SUMS.txt)
 
-**Versión 0.2.0 para Windows 11 de 64 bits.** Un solo jugador, sin conexión. Empiezas en la plaza de la Constitución con el primer encargo de Radio 13.
+**A pie de calle** es la nueva ruta de Radio 13. Te lleva por nueve paradas desde la estación de Getafe Central hasta la plaza de las Eras. Busca los leones de la Cibelina, camina bajo los toldos de la calle Madrid y mira hacia la linterna de la Magdalena.
 
-### Descargar y jugar
+### Jugar en Windows 11 de 64 bits
 
-1. Descarga [GetafeK13-0.2.0-Windows-x64.zip](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip).
-2. Elige **Extraer todo** en Windows y abre la carpeta **GetafeK13**. Haz doble clic en **GetafeK13.exe**. El motor y los datos del juego van integrados.
-3. Pulsa **Intro** para jugar y **F** para subir al deportivo naranja. Conduce con **W A S D**. Pulsa **M** para abrir el mapa, **J** para ver los encargos y **F5** para guardar.
+1. Elige el ZIP de Windows en los archivos de esta versión. Los dos archivos denominados *Source code* contienen el código del proyecto.
+2. En el Explorador de archivos pulsa **Extraer todo**, entra en **GetafeK13** y haz doble clic en **GetafeK13.exe**. El motor y el mapa van incluidos. Juegas sin conexión.
+3. Pulsa **Intro** para jugar. Usa **F** para subir al deportivo naranja, **W A S D** para conducir y **J** para ir a la agenda. El paseo está justo debajo de **Historia**. Se completa a pie y sin límite de tiempo.
 
-### Novedades
+### Qué probar
 
-- Pulsa **M** para ver la ortofoto del IGN y **O** para alternar con el callejero corregido. Acerca el plano para leer las calles.
-- Pulsa **Tab** en el mapa y elige uno de los 28 lugares. Usa **F** para viajar y **P** para abrir la postal. **C** cambia de cámara y **Espacio** guarda la foto sin indicadores.
-- Visita el patio del Hospitalillo, el Teatro García Lorca, la biblioteca del Sector III, el conservatorio y la ermita de San Isidro.
+- **M → B** busca una calle, barrio o lugar aunque omitas tildes. Elige con las flechas y pulsa **Intro**. **Inicio** vuelve a tu posición y **Fin** encuadra el municipio.
+- **O** alterna entre la fotografía aérea del IGN y el callejero. Hay más detalle en el Centro, contornos de edificios al acercar el plano y flechas para los sentidos únicos. El GPS indica los giros al volante.
+- Con **M → Tab** elige entre **40 postales**. Usa **F** para llegar a pie, **P** para encuadrar y **Espacio** para guardar. Prueba el C-212 de Perales, el recinto ferial de El Bercial, el chapitel de la catedral y la explanada del Cerro de los Ángeles.
+- Hay fachadas y alturas más variadas, escaparates, toldos, adosados, terrazas, pasos de peatones y semáforos. Puedes coger los coches aparcados junto a la acera y dejarlos en otro sitio.
 
-### Por dónde empezar
+### Compatibilidad
 
-- Sigue la calle Madrid hasta el campus de la Carlos III o explora las 32 zonas a tu ritmo.
-- Prueba los 20 vehículos, desde la bicicleta hasta el helicóptero. Hay 11 capítulos, 9 actividades secundarias y 32 casetes de Radio 13.
-- Elige **Cerro de los Ángeles** en el mapa y pulsa **F** para llegar a la explanada. También puedes seguir la ruta y subir por el pinar.
-- Visita el Coliseum, la Magdalena, las dos iglesias de Perales, Getafe Central y Los Lagos del parque de la Alhóndiga.
+Requiere OpenGL 3.3 y controladores al día. El ejecutable de prueba no lleva firma digital. El juego incluye 11 capítulos, 10 actividades, 20 tipos de vehículo y 32 zonas. Mantiene la carpeta de partidas en `%APPDATA%\GetafeK13`. Hay una sola ranura con copia anterior. **F5** guarda la partida y **F1** muestra los controles.
 
-### Requisitos y alcance
+Getafe está recreado para jugar. El aeroclub es ficticio, las fachadas se han interpretado y la mayoría de los edificios se recorren por fuera.
 
-Se necesita una tarjeta gráfica con OpenGL 3.3 y controladores actualizados. En Ajustes puedes reducir la calidad y el tráfico. El ejecutable se distribuye sin firma digital. Puedes verificar el ZIP con [SHA256SUMS.txt](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt). El juego compilado se aloja en la rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64). Los archivos «Source code» contienen el proyecto de Godot.
-
-El mapa adapta calles y contornos reales. Las fachadas y el relieve son interpretaciones del entorno. Los edificios se exploran por fuera y se puede recorrer el patio del Hospitalillo y la base aérea es ficticia. Las partidas y fotos se guardan en `%APPDATA%\GetafeK13`.
-
-[Guía de controles](https://github.com/ridgarou/gta-getafe/blob/v0.2.0/docs/LEEME.txt) · [Lugares y fuentes](https://github.com/ridgarou/gta-getafe/blob/v0.2.0/docs/GETAFE.md) · [Avisos y licencias](https://github.com/ridgarou/gta-getafe/tree/v0.2.0/docs/licencias)
-
-© OpenStreetMap contributors, ODbL 1.0. Obra derivada de MDT05 y PNOA, CC BY 4.0, ign.es y scne.es. Volúmenes adaptados de la Dirección General del Catastro.
+[Guía del jugador](https://github.com/ridgarou/gta-getafe/blob/v0.3.0/docs/LEEME.txt) · [Mapa](https://github.com/ridgarou/gta-getafe/blob/v0.3.0/docs/GETAFE.md) · [Referencias visuales](https://github.com/ridgarou/gta-getafe/blob/v0.3.0/docs/REFERENCIAS.md) · [Créditos](https://github.com/ridgarou/gta-getafe/blob/v0.3.0/docs/licencias/FUENTES.txt)

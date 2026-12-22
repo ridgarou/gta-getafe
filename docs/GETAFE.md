@@ -105,6 +105,13 @@ Para actualizar los datos desde las fuentes, descarga las entradas originales po
 
 Pulsa **J** y elige **A pie de calle**, justo debajo de Historia. El paseo sin límite de tiempo empieza en **Getafe Central** y sigue por el **Teatro García Lorca**, **la Cibelina**, **Escuelas Pías**, **calle Madrid**, **plaza de la Constitución**, **la Magdalena**, **Hospitalillo de San José** y **plaza de las Eras**. Si has llegado conduciendo, baja en cada parada. El GPS indica el siguiente punto.
 
+| | |
+| --- | --- |
+| ![Agenda del paseo](capturas/paseo.png) | ![Chapitel de la Magdalena en detalle](capturas/chapitel.png) |
+| **J** · A pie de calle | **P** · Postal junto a la torre |
+| ![Búsqueda de calle Madrid](capturas/buscador.png) | ![Calle Madrid al volante](capturas/calle-madrid.png) |
+| **M → B** · Buscar un destino | **GPS** · Ruta hacia el campus |
+
 El [cuaderno de referencias](REFERENCIAS.md) recoge los enlaces municipales, las fotos usadas para situar los monumentos y las decisiones que siguen siendo aproximadas. El generador de edificios utiliza perfiles simplificados de alturas, épocas y retranqueos. En esta edición 4.884 volúmenes del juego usan ajustes de plantas, 346 tienen retranqueos y 338 fachadas incluyen bajos comerciales detallados. Hay 3.103 frentes de adosados y 3.748 módulos de miradores. Son recuentos del modelo de juego, no un censo de viviendas.
 
 Se han alineado 2.007 pasos de peatones y 159 accesos con semáforos. El tráfico frena en las fases correspondientes. Los coches aparcados en las calles se eligen entre 5.246 posiciones candidatas y se cargan por proximidad. La densidad cambia con el ajuste de tráfico.

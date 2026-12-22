@@ -2,23 +2,32 @@
 
 **Una aventura de mundo abierto para Windows 11 de 64 bits.** Eres Álex y te quedan once encargos para sacar adelante el concierto de Radio 13. El primer recado empieza en la plaza del Ayuntamiento, junto a un deportivo naranja. Puedes seguir la historia o dejar el coche y salir a explorar.
 
-[**Descargar el ZIP de Windows 11 x64**](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
+[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/GetafeK13-0.3.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
 
 ![Menú del juego en la plaza del Ayuntamiento](docs/capturas/portada.png)
 
 ## Cómo empezar
 
-1. Descarga [el ZIP del juego](https://raw.githubusercontent.com/ridgarou/gta-getafe/windows-x64/GetafeK13-0.2.0-Windows-x64.zip) de 99,3 MiB y elige **Extraer todo** en el Explorador de Windows.
+1. Descarga [el ZIP del juego](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/GetafeK13-0.3.0-Windows-x64.zip) de unos 97 MiB y elige **Extraer todo** en el Explorador de Windows.
 2. En la carpeta extraída, abre `GetafeK13.exe`. No hace falta instalar Godot ni iniciar sesión.
 3. Pulsa **Intro** para jugar y **F** para subir al Furia GT. Acelera con **W**, gira a la izquierda con **A** hacia el primer arco y sigue el GPS amarillo hasta la universidad. Frena con **S** al llegar.
 4. Abre los encargos con **J**. Pulsa **Intro** sobre Historia para aceptar el siguiente capítulo o aplazar el que está activo.
 
-El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 están en la rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
+El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 se publican juntos en [GitHub Releases](https://github.com/ridgarou/gta-getafe/releases). Las ediciones iniciales también se conservan en [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
 
 ## Dentro del juego
-**En la rama principal 0.3.0** · Pulsa **J** y elige **A pie de calle** para recorrer nueve paradas del Centro con Radio 13. Abre el mapa con **M**, pulsa **B**, busca «Calle Madrid» o «Perales del Río» y marca tu ruta con **Intro**. **O** alterna entre el callejero y la fotografía aérea del IGN. Usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md), **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
+**Nuevo en la versión 0.3.0** · Pulsa **J** y elige **A pie de calle** para recorrer nueve paradas del Centro con Radio 13. Abre el mapa con **M**, pulsa **B**, busca «Calle Madrid» o «Perales del Río» y marca tu ruta con **Intro**. **O** alterna entre el callejero y la fotografía aérea del IGN. Usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md), **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
 
-![Centro de Getafe en la vista aérea](docs/capturas/aerea.png)
+![Conducción bajo los toldos de la calle Madrid](docs/capturas/calle-madrid.png)
+
+| | |
+| --- | --- |
+| ![Centro desde la ortofoto del IGN](docs/capturas/aerea.png) | ![Detalle de las mismas manzanas en el plano](docs/capturas/callejero.png) |
+| **Mapa aéreo** · Ampliación del Centro | **Callejero** · Manzanas, rótulos y sentido de circulación |
+| ![C-212 en la glorieta de Perales](docs/capturas/c212.png) | ![Pérgola de colores y bancos](docs/capturas/pergola.png) |
+| **Perales del Río** · Avión de la glorieta | **El Bercial** · Recinto ferial |
+
+Explora las [referencias de cada ubicación](docs/REFERENCIAS.md) y [las 40 postales tomadas dentro del juego](assets/postales.jpg).
 
 | | |
 | --- | --- |
