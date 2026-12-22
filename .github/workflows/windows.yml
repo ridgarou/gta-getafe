@@ -12,6 +12,11 @@ on:
         description: Comprobar sombreadores y adjuntar capturas 3D del juego
         type: boolean
         default: true
+      publish_version:
+        description: Versión para publicar desde main (ej. 0.3.0). Dejar vacío para solo probar
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -22,8 +27,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      XDG_DATA_HOME: ${{ github.workspace }}/../godot-k13/data
-      GODOT: ${{ github.workspace }}/../godot-k13/Godot_v4.7.2-stable_linux.x86_64
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +37,15 @@ jobs:
           python-version: '3.12'
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../godot-k13
+          path: |
+            ${{ github.workspace }}/../godot-k13/Godot_v4.7.2-stable_linux.x86_64
+            ${{ github.workspace }}/../godot-k13/data/godot/export_templates
           key: editor-windows-x64-${{ runner.arch }}-${{ hashFiles('tools/godot_ci.py') }}
       - name: Verificar el editor y las plantillas oficiales
-        run: python tools/godot_ci.py ../godot-k13
+        run: |
+          python tools/godot_ci.py ../godot-k13
+          echo "XDG_DATA_HOME=$(realpath ../godot-k13/data)" >> "$GITHUB_ENV"
+          echo "GODOT=$(realpath ../godot-k13/Godot_v4.7.2-stable_linux.x86_64)" >> "$GITHUB_ENV"
       - name: Preparar herramientas
         run: python -m pip install "Pillow>=10,<14"
       - name: Reconstruir Getafe
@@ -49,7 +57,13 @@ jobs:
         run: |
           python tests/atlas.py
           python tools/build.py
-          cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '## Comprobaciones de Godot'
+            echo '~~~'
+            grep -hE '^[A-Z_]+ [0-9]+ checks, [0-9]+ failures' build/*.log
+            cat dist/SHA256SUMS.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Preservar el juego y su suma de verificación
         uses: actions/upload-artifact@v4
         with:
@@ -67,11 +81,17 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
-          mkdir -p build/fotos
-          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --audio-driver Dummy --resolution 1152x648 --script res://tests/locations.gd -- "$PWD/build/fotos" madrid torre c212 cerro pergola > build/fotos.log 2>&1
-          cat build/fotos.log
-          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/fotos.log; then exit 1; fi
-          for p in madrid torre c212 cerro pergola; do test -s "build/fotos/$p.png"; done
+          mkdir -p build/fotos "$XDG_DATA_HOME/GetafeK13/shader_cache"
+          run_scene() {
+            local scene="$1"
+            shift
+            xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --audio-driver Dummy --resolution 1152x648 --script "res://tests/$scene.gd" -- "$PWD/build/fotos" "$@" 2>&1 | tee "build/$scene.log"
+            if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' "build/$scene.log"; then exit 1; fi
+            for p in "$@"; do test -s "build/fotos/$p.png"; done
+          }
+          set -o pipefail
+          run_scene locations madrid torre c212 cerro pergola furia alex
+          run_scene screenshots map plano buscar paseo conduccion
       - name: Conservar registros y capturas
         if: always()
         uses: actions/upload-artifact@v4
@@ -102,4 +122,48 @@ jobs:
       - name: Verificar el ZIP y lanzar GetafeK13.exe
         env:
           PYTHONUTF8: '1'
-        run: python tools/smoke.py dist
+        run: |
+          python tools/smoke.py dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "ZIP comprobado con GetafeK13.exe en Windows Server 2025." >> $env:GITHUB_STEP_SUMMARY
+
+  publish:
+    name: Publicar el ZIP verificado en GitHub Releases
+    if: github.ref == 'refs/heads/main' && inputs.publish_version != ''
+    needs: [build, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            project.godot
+            docs/RELEASE.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Getafe-Windows-x64
+          path: dist
+      - name: Comprobar la versión y crear la publicación con los mismos archivos
+        env:
+          REQUESTED: ${{ inputs.publish_version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fxq "config/version=\"$REQUESTED\"" project.godot
+          archive="GetafeK13-$REQUESTED-Windows-x64.zip"
+          tag="v$REQUESTED"
+          grep -Fq "$archive" docs/RELEASE.md
+          cd dist
+          sha256sum "$archive" | cmp - SHA256SUMS.txt
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::Ya existe $tag. Se conserva intacta."
+            exit 1
+          fi
+          gh release create "$tag" "$archive" SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "Getafe · Kilómetro 13 $tag" --notes-file ../docs/RELEASE.md
+          echo "[Descargar el ZIP probado en Windows]($GITHUB_SERVER_URL/$GH_REPO/releases/download/$tag/$archive)" >> "$GITHUB_STEP_SUMMARY"

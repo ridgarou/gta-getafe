@@ -4,12 +4,13 @@ El repositorio incluye los escenarios, el callejero, la ortofoto, las texturas y
 
 ## Desde GitHub
 
-Abre [Actions → Getafe para Windows](https://github.com/ridgarou/gta-getafe/actions/workflows/windows.yml), elige **Run workflow** y selecciona `main` o la rama que quieras probar. Es una ejecución manual. El [flujo](../.github/workflows/windows.yml) tiene permiso de lectura del contenido y no usa secretos ni publica versiones por su cuenta.
+Abre [Actions → Getafe para Windows](https://github.com/ridgarou/gta-getafe/actions/workflows/windows.yml), elige **Run workflow** y selecciona `main` o la rama que quieras probar. Es una ejecución manual. El [flujo](../.github/workflows/windows.yml) usa permiso de lectura para compilar y probar. Solo el trabajo independiente de publicación tiene permiso de escritura. Se ejecuta cuando se pide expresamente una versión desde `main`. El flujo utiliza el token temporal de GitHub, sin claves personales.
 
 | Opción | Uso |
 | --- | --- |
 | `rebuild_city` | Desmarcada usa las mallas versionadas. Márcala para regenerar el escenario desde `tools/data` y validar los generadores antes de exportar. Los cambios permanecen en la máquina de pruebas. |
-| `screenshots` | Marcada por defecto. Renderiza la calle Madrid, la Magdalena, Perales, el Cerro y el recinto de El Bercial con Mesa y una pantalla virtual. |
+| `screenshots` | Marcada por defecto. Renderiza siete escenas de la ciudad y cinco vistas del juego y del mapa con Mesa y una pantalla virtual. |
+| `publish_version` | Déjala vacía en una prueba normal. Escribir la versión numérica exacta, por ejemplo `0.3.0`, desde `main` publica el ZIP y el manifiesto en GitHub Releases tras superar ambas pruebas. |
 
 Con GitHub CLI y acceso para ejecutar el flujo, desde la raíz del proyecto puedes usar estos comandos.
 
@@ -75,5 +76,7 @@ godot --audio-driver Dummy --resolution 1152x648 --script res://tests/postcards.
 Cambia las rutas de salida por directorios locales. La última orden también actualiza `assets/postales.jpg`, la hoja que usa el plano. Revisa las fotos y vuelve a importar antes de exportar. Más información en [el mapa y sus fuentes](GETAFE.md#datos-y-reconstrucción) y [el estado del proyecto](ESTADO.md).
 
 ## Publicación
+
+Desde la página de Actions deja marcada la verificación visual y rellena `publish_version` solo al publicar. El tercer trabajo comprueba el número de versión y el SHA-256, comprueba que las notas mencionan el archivo y conserva cualquier publicación existente sin sobrescribirla. GitHub crea la etiqueta para el commit que pasó las pruebas y adjunta el mismo ZIP examinado por el servidor Windows. La descarga de este paquete no depende de la caducidad de los artefactos de Actions.
 
 Las versiones siguen el número de `project.godot` y los campos de versión de `export_presets.cfg`. Revisa la guía incluida en el ZIP, registra las fuentes y actualiza las [notas de la versión](RELEASE.md). Comprueba el ZIP con `smoke.py`, conserva su suma y publica esos mismos bytes. La rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64) conserva las descargas anteriores. El código y la etiqueta de versión pertenecen a la rama principal. Verifica la descarga pública desde una sesión sin credenciales antes de anunciarla.
