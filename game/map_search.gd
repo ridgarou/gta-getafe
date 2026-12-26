@@ -49,8 +49,15 @@ func build(g):
 	g.ui.chart.layer.load_places()
 	for park in g.ui.chart.layer.parks:_add(park[0],Vector2(park[1],park[2]),4)
 
+func _without_links(value:String)->String:
+	var parts:=PackedStringArray()
+	for word in value.split(" ",false):
+		if word not in ["de","del","la","las","los"]:parts.append(word)
+	return " ".join(parts)
+
 func find_places(query:String)->Array:
 	var key=normalize(query)
+	var compact=_without_links(key)
 	var tokens=key.split(" ",false)
 	if tokens.size()>2:
 		for link in ["de","del","la","las","los"]:tokens.erase(link)
@@ -65,6 +72,8 @@ func find_places(query:String)->Array:
 		if !ok:continue
 		var score=item[3]
 		if item[2]==key:score-=32
+		# Prefer the whole name without articles over a partial match in a longer name.
+		elif not compact.is_empty() and _without_links(item[2])==compact:score-=20
 		elif item[2].begins_with(key):score-=12
 		elif (" "+key) in item[2]:score-=5
 		found.append([item[0],item[1],score,item[3]])

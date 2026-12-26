@@ -52,6 +52,9 @@ func start():
 	for term in ["PERALES DEL RIO","sector3","el bercial","avenida de españa","campo","calle madrid","magdalena","cerro de los angeles","Pías","CIBELINA","parque de la alhóndiga","parque central del bercial","parque de andalucia"]:
 		ui._search_text(term)
 		expect(!ui.search_rows.is_empty(),"Search "+term)
+	for pair in [["Perales Rio","Perales del Río"],["Túnel de Perales Río","Túnel de Perales Río"],["Cerro Angeles","Cerro de los Ángeles"],["Sector III","Sector 3"]]:
+		ui._search_text(pair[0])
+		expect(!ui.search_rows.is_empty() and ui.search_rows[0][0]==pair[1],"Rank "+pair[0])
 	ui._search_text("qxyzvvvvvvvv")
 	expect(ui.search_rows.is_empty(),"Empty result")
 	ui._search_text("")
