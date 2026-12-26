@@ -5,7 +5,8 @@ from mesh import *
 
 ROOT=Path(__file__).resolve().parents[1]/'world'
 from finishes import *
-from bodywork import Car, wheel
+from bodywork import Car, wheel, distant_wheel
+import cockpit
 from surface import tube, oval, surface, grid, rangef, blend, spline
 ROAD_INFO={
     # name, category, length, width, max m/s, acceleration, brake, turn, mass, list price
@@ -94,9 +95,20 @@ class Fleet(Model):
             self.panel(s*w*.33,y+.105,z,w*.32,.132,.264,'3295ff',BLUE)
         self.panel(0,y+.105,z,w*.29,.132,.24,'fff0c7',HEAD)
     def plate(self,z,y):
-        self.spec['plate']=[0,y,z+.03]
-        self.panel(0,y,z,.59,.15,.037,'f5f3d9',MARK)
-        self.panel(-.271,y,z+.021,.049,.147,.011,'234bbc')
+        # A separate text plane is populated at runtime so both ends match.
+        f=1 if z>0 else -1
+        self.spec['plate' if f==1 else 'front_plate']=[.019*f,y,z+.027*f]
+        self.panel(0,y,z-.007*f,.558,.132,.031,'141a22')
+        self.panel(0,y,z+.008*f,.536,.117,.014,'f0f3f1',MARK)
+        self.panel(-.244*f,y,z+.017*f,.048,.115,.008,'123d99',MARK)
+        for i in range(10):
+            a=math.tau*i/10
+            self.panel(-.244*f+.013*math.cos(a),y+.022+.013*math.sin(a),z+.023*f,.0031,.0031,.002,'ffdb46',MARK)
+        for d in (-.014,-.028,-.041):
+            self.panel(-.244*f,y+d,z+.023*f,.018,.004,.002,'f9f9ee',MARK)
+        self.panel(-.251*f,y-.027,z+.023*f,.004,.027,.002,'f9f9ee',MARK)
+        for side in (-1,1):
+            self.panel(.258*side,y,z+.018*f,.008,.009,.005,'4d5866',CHROME)
     def wheels(self,x,front,back,r,width=.225,extra=None):
         self.spec['wheels']=[]
         for z in ([front,back]+([] if extra is None else [extra])):
@@ -173,7 +185,12 @@ class Fleet(Model):
         self.panel(0,.824,-l-.037,w,.339,.099,DARK)
         for i in range(3):self.panel(0,.735+.095*i,-l-.102,w,.024,.044,SILVER)
         self.panel(0,y+.121,l+.062,w*2.029,.254,.222,INK)
-        self.plate(l+.17,y+.174)
+        self.plate(l+.19,y+.174)
+        self.plate(-l-.113,y+.13)
+        for side in (-1,1):
+            self.panel(w*.89*side,.805,-l-.116,.078,.152,.036,'b46315',TURN)
+            self.panel(w*.88*side,.832,l+.193,.088,.211,.024,'b86b16',TURN)
+            self.panel(w*.67*side,.803,l+.191,.081,.099,.037,'dabfa8',REVERSE)
         self.lights(w*.723,.793,-l-.051,w*.364,.174)
         self.lights(w*.765,.836,l+.132,w*.282,.224,True)
 
@@ -299,7 +316,9 @@ class Fleet(Model):
             l,w=data[2]/2,data[3]/2
             if i<8:self.auto(key,l,w)
             elif i<10:self.bike(key=='moto')
-            elif i<15:self.heavy(key,l,w)
+            elif i<15:
+                self.heavy(key,l,w)
+                cockpit.cabin_for_van(self,key,l,w)
             elif key=='forklift':self.forklift()
             elif key=='buggy':self.buggy()
             elif key=='boat':self.boat()
@@ -307,6 +326,8 @@ class Fleet(Model):
         for i in range(2):
             self.focus(42+i,0)
             wheel(self,i==1)
+        distant_wheel(self)
+        cockpit.build(self)
         self.serialize(ROOT/'fleet.k13')
         with open(ROOT/'fleet.json','w',encoding='utf-8') as f:json.dump(self.types,f,ensure_ascii=False,indent=2)
 

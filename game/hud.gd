@@ -136,6 +136,23 @@ func _radar():
 func _speed():
 	var car=g.vehicle
 	if !car:return
+	if car.indicator!=0 and !g.camera.cockpit.visible:
+		for side in [-1,1]:
+			if car.indicator!=2 and car.indicator!=side:continue
+			var px=1263.+side*26.
+			var flash=car.flash.x if side==-1 else car.flash.y
+			var tone=MINT if flash>.5 else Color("506765")
+			panel(px-19.,541.,38.,30.,Color("071522df"))
+			arrow(Vector2(px,556.),7.,0. if side==1 else PI,tone,3.)
+	if g.camera.cockpit.visible:
+		# The instrument panel carries the live speed, gear and station.
+		var tint_bar=MINT if car.health>31. else CORAL
+		panel(1153,702,242,48,Color("071522df"))
+		symbol("tool",Vector2(1179,725),11.,tint_bar)
+		txt(car.spec.name.to_upper(),1200,727,18,PAPER,BLOCK)
+		bg(1200,733,172,3,Color("566374"))
+		bg(1200,733,172.*car.health/100.,3,tint_bar)
+		return
 	var x=1146.
 	var y=629.
 	var ratio=clampf(absf(car.speed)/car.spec.max,0.,1.16)
@@ -191,6 +208,7 @@ func _hint():
 	elif g.station_near>=0:primary=[["B" if g.pad else "E","Viaje rápido"]]
 	elif g.viewpoint>=0 and !g.vehicle and !g.pad:
 		primary=[["P","Postal   ·   "+g.Guide.VIEWS[g.viewpoint][0]]]
+	elif g.camera.cockpit.visible:return
 	elif g.vehicle and g.vehicle.drive_type=="air":
 		primary=[["W","Acelerar"],["ESPACIO","Subir"],["CTRL","Bajar"]]
 	elif g.vehicle and g.vehicle.code=="boat":primary=[["W A S D","Navegar"],["F","Desembarcar"]]
@@ -221,7 +239,7 @@ func feedback():
 		fit(g.msg,720,y+27,18,size_x-26,col,bold,1)
 
 func hud():
-	if g.wetness>.05:
+	if g.wetness>.05 and !g.camera.cockpit.visible:
 		for i in 112:
 			var q=Vector2(fposmod(i*193.97+anim*169.,1440.),fposmod(i*67.43+anim*827.,831.))
 			line(q,q+Vector2(3.21,17.),ink(PAPER,.319*g.wetness),1.)
@@ -232,7 +250,7 @@ func hud():
 	_speed()
 	_objective()
 	_hint()
-	if g.aiming or g.camera.mode==2:
+	if g.aiming or g.camera.mode==2 and !g.vehicle:
 		dot(Vector2(720,405),4,INK)
 		dot(Vector2(720,405),2.34,PAPER)
 	if g.card_time>0 and g.card and g.subtitles and g.banner_time<=0.:

@@ -22,6 +22,10 @@ void fragment(){
 	float spec=.241;
 	float metal=0.;
 	float near_detail=1.-smoothstep(2.1,7.6,-VERTEX.z);
+	// Resolve hair and twill only when the projected weave is wider than a pixel.
+	vec2 footprint=fwidth(local.xy);
+	float hair_aa=1.-smoothstep(.0019,.006,fwidth(UV.x));
+	float fibre_aa=1.-smoothstep(.0008,.0029,max(footprint.x,footprint.y));
 	if(k==51){
 		c*=.89+.08*max(0.,normal.y);
 		c+=vec3(.039,.015,.013)*edge;
@@ -30,18 +34,22 @@ void fragment(){
 		spec=.247;
 	}else if(k==52){
 		float strand=.5+.5*cos(UV.x*669.+sin(UV.y*26.)*3.);
-		c*=.816+.29*strand*near_detail;
+		c*=.926+.27*(strand-.5)*near_detail*hair_aa;
 		c+=edge*vec3(.057,.041,.039);
 		shine=.499;
 		spec=.25;
 	}else if(k==53 || k==54 || k==59){
-		vec2 p=local.xy*vec2(267.,356.);
-		float twill=sin((p.x+p.y*.63)*6.283)*cos(p.y*6.283)*.056;
-		c*=.906+.028*sin(UV.y*26.+local.x*47.)+near_detail*twill;
-		c+=edge*(k==54?.038:.065);
-		if(k==54)c*=1.11;
-		shine=.829;
-		spec=.31;
+		vec2 p=local.xy*vec2(232.,290.);
+		float twill=sin((p.x+p.y*.63)*TAU)*cos(p.y*TAU)*.074;
+		float grain=sin(UV.y*26.+local.x*47.);
+		c*=.91+.023*grain+near_detail*twill*fibre_aa;
+		c+=edge*(k==54?.039:.061);
+		if(k==54){
+			float wash=smoothstep(.082,.122,abs(local.z)+.01*grain);
+			c=c*1.094+vec3(.039,.042,.054)*wash;
+		}
+		shine=k==59?.929:.822;
+		spec=.266;
 	}else if(k==55){
 		shine=.34;
 		glow=c*.099;

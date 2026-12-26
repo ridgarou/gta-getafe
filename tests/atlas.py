@@ -6,6 +6,16 @@ from PIL import Image
 world=Path(__file__).resolve().parents[1]/"world"
 data=json.loads((world/"city.json").read_text())
 left,top,right,bottom=data["bounds"]
+detail=json.loads((world/"detail.json").read_text("utf-8"))
+assert len(data["crossings"])==len(detail["stripes"])
+for stripe,p in zip(detail["stripes"],data["crossings"]):
+    assert stripe[:2]==p and 1.<stripe[2]**2+stripe[3]**2<145.
+assert len(detail["parks"])>40 and sum(1 for s in detail["stripes"] if s[4])>70
+for category,xy in detail["features"]:
+    assert category in {"park","garden","pitch","rail","walk","bike"}
+    assert len(xy)%2==0 and len(xy)>=(6 if category in ("park","garden","pitch") else 4)
+    assert all(left<=x<=right and top<=z<=bottom for x,z in zip(xy[::2],xy[1::2]))
+print(f"Verified {len(detail['features'])} local features, {len(detail['stripes'])} mapped crossings")
 maps=[Image.open(world/f"atlas{i}.png").convert("RGB") for i in range(2)]
 w,h=maps[0].size
 for i in range(2):

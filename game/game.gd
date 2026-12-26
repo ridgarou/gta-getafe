@@ -25,6 +25,7 @@ var fleet
 var traffic
 var hero
 var camera
+var street_view=preload("res://game/street_view.gd").new()
 var driving
 var jobs
 var sfx
@@ -64,7 +65,7 @@ var look_back:=false
 var attack_cooldown:=0.
 var paint_time:=-1.
 var invincible:=0.
-var step_meter:=0.
+var strolling:=false
 var jump_queued:=false
 var zone:=[]
 var street:=""
@@ -168,7 +169,18 @@ func _verify_package():
 	start_game(false)
 	interact_vehicle()
 	var passed=vehicle!=null and vehicle.code=="sport"
+	if passed:
+		camera.mode=2
+		vehicle.signal_to(2)
 	for i in 36:simulate(1./60.,Vector2(0,1),false,false,0.,false)
+	if passed:
+		render_frame(.016)
+		passed=camera.cockpit.visible and !vehicle.model.visible and vehicle.indicator==2
+		passed=passed and vehicle.plate_text()=="1313 GTF" and camera.cockpit.speed.text.to_int()>0
+		vehicle.signal_to(0)
+		camera.mode=0
+		render_frame(.016)
+		passed=passed and vehicle.model.visible and !camera.cockpit.visible
 	passed=passed and vehicle.speed>0. and jobs.active and jobs.stage>0
 	set_state("map")
 	ui._begin_search()
@@ -177,6 +189,13 @@ func _verify_package():
 	else:
 		ui._pick_result(ui.search_rows[0])
 		passed=passed and route.size()>2 and route_length>3000.
+		var old_location=focus3()
+		ui._panorama()
+		render_frame(.016)
+		passed=passed and street_view.active and !ui.chart.visible and !traffic.visible
+		back()
+		passed=passed and state=="map" and ui.chart.visible and traffic.visible and focus3()==old_location
+		passed=passed and ui.directory.entries.size()>1255
 	if passed:print("K13 VERIFY OK")
 	else:push_error("K13 VERIFY FAILED")
 	get_tree().quit(0 if passed else 1)
@@ -201,6 +220,7 @@ func focus3()->Vector3:
 
 func set_state(next:String):
 	if !booted:return
+	if street_view.active:street_view.stop(self)
 	if state=="settings" and next!=state and !testing:progress.save_options(self)
 	if next in ["settings","help","confirm","credits"]:previous_menu=state
 	if next=="photo":
@@ -219,6 +239,9 @@ func set_state(next:String):
 	if next=="map":update_route()
 
 func back():
+	if street_view.active:
+		street_view.stop(self)
+		return
 	match state:
 		"play":set_state("pause")
 		"title":return
@@ -292,6 +315,7 @@ func _restore(d:Dictionary):
 		elif v.code=="boat":v.position.y=.044
 		v.health=clampf(d.car.health,0.,100.)
 		v.repaint(int(d.car.paint))
+		if d.car.has("registration"):v.set_registration(int(d.car.registration))
 		v.owned=d.car.get("owned",false)
 		v.nitro=clampf(d.car.get("nitro",100.),0.,100.)
 		_enter(v,true)
@@ -355,7 +379,9 @@ func quit_game():
 func _notification(what):
 	if !booted:return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:quit_game()
-	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT and state in ["play","photo"] and !testing:set_state("pause")
+	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT and !testing:
+		if street_view.active:street_view.stop(self)
+		elif state in ["play","photo"]:set_state("pause")
 
 func notify_user(text:String,kind:="info"):
 	msg=text
@@ -525,6 +551,7 @@ func _exit(force:bool)->bool:
 	if !found and !force:
 		notify_user("Busca espacio para abrir la puerta")
 		return false
+	camera.cockpit.release()
 	traffic.leave(v)
 	vehicle=null
 	hero.visible=true
@@ -583,6 +610,7 @@ func warp(p:Vector2,keep_vehicle:bool):
 	walk_vel=Vector2.ZERO
 	camera.set_angle(yaw)
 	traffic.refresh(to,true)
+	if vehicle:traffic.clear_arrival(vehicle)
 	city.update_detail(focus3())
 	_refresh_hud()
 	route_tick=0.
@@ -693,6 +721,7 @@ func deliver(code:String):
 	car.owned=true
 	traffic.refresh(p)
 	_enter(car,true)
+	traffic.clear_arrival(car)
 	set_state("play")
 	notify_user("Entrega   ·   "+spec.name,"good")
 	sfx.play("door")
@@ -788,7 +817,7 @@ func _on_foot(dt:float,axis:Vector2,sprint:bool,duck:bool):
 	var desired=(axis.y*f+axis.x*Vector2(-f.y,f.x)).limit_length(1.)
 	hero.crouch=duck and height<.13 and !hero.water
 	var run=sprint and stamina>0. and !hero.crouch and desired.length()>.1
-	var pace=7.85 if run else 4.07
+	var pace=7.85 if run else (1.47 if strolling else 4.07)
 	if hero.crouch:pace=1.89
 	if hero.water:pace=3.8 if run else 2.45
 	if aiming:pace*=.61
@@ -820,12 +849,9 @@ func _on_foot(dt:float,axis:Vector2,sprint:bool,duck:bool):
 		rise=0.
 	hero.set_xz(p)
 	height=hero.position.y-floor_y
-	hero.pose(dt,walk_vel.length(),height>.117,"",height)
-	if height<.05:
-		step_meter+=old.distance_to(p)
-		if step_meter>(1.83 if run else 1.36):
-			step_meter=0.
-			sfx.play("splash" if hero.water else "step",.24,randf_range(.92,1.1))
+	hero.pose(dt,minf(walk_vel.length(),p.distance_to(old)/maxf(dt,.00001)),height>.117,"",height)
+	if height<.05 and hero.footfall:
+		sfx.play("splash" if hero.water else "step",.19 if hero.crouch or strolling and !run else .24,randf_range(.92,1.1))
 
 func simulate(dt:float,axis:Vector2,hand:bool,sprint:bool,climb:float,duck:bool):
 	sim_time+=dt
@@ -917,9 +943,11 @@ func render_frame(dt:float):
 	msg_time=maxf(0.,msg_time-dt)
 	save_pulse=maxf(0.,save_pulse-dt)
 	if state=="title" or !playing:camera.cover(time)
+	elif street_view.active:street_view.update(self,dt)
 	elif state in ["play","photo"]:
 		camera.update(self,dt)
 	if state=="play":
+		fleet.wetness=wetness
 		traffic.show_vehicles(dt,city.night)
 		effects.step(self,dt)
 	sfx.update(self,dt)
@@ -982,10 +1010,14 @@ func _input(event):
 				JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,
 				JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_BACK:KEY_M}.get(event.button_index,0)
 		if state=="map" and event.button_index==JOY_BUTTON_RIGHT_SHOULDER:key=KEY_TAB
+		if state=="map" and event.button_index==JOY_BUTTON_X:key=KEY_V
 		if state=="photo" and event.button_index==JOY_BUTTON_B:key=KEY_ESCAPE
 	if key==KEY_F11:
 		fullscreen=!fullscreen
 		apply_options()
+		return
+	if street_view.active:
+		street_view.handle(self,event,key)
 		return
 	if key==KEY_ESCAPE:
 		back()
@@ -1000,6 +1032,10 @@ func _input(event):
 		ui.handle(event,key)
 		return
 	match key:
+		KEY_B:
+			if !vehicle:
+				strolling=!strolling
+				notify_user("Paseo  ·  Mayús para correr" if strolling else "Trote")
 		KEY_M:set_state("map")
 		KEY_TAB,KEY_T:set_state("phone")
 		KEY_J:set_state("jobs")
@@ -1012,9 +1048,14 @@ func _input(event):
 			elif !vehicle:interact_vehicle()
 		KEY_SPACE:
 			if !vehicle:jump_queued=true
-		KEY_X:
-			if vehicle:horn()
-			else:melee()
+		KEY_Z,KEY_X,KEY_I:
+			if vehicle and vehicle.supports_signals():
+				var setting=-1 if key==KEY_Z else 1 if key==KEY_X else 2
+				vehicle.signal_to(0 if vehicle.indicator==setting else setting)
+				sfx.play("click",.47)
+			elif key==KEY_X:
+				if vehicle:horn()
+				else:melee()
 		KEY_G:
 			if garage_near>=0:set_state("shop")
 			else:set_state("dealer")

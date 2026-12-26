@@ -82,7 +82,8 @@ const SPOTS={
 	"trasera":[[-79.8,1.09,-55.65],[-78.5,.84,-61.45],33.,12.7],
 	"trasera2":[[-74.89,1.15,-56.69],[-78.41,.84,-61.44],31.,9.85],
 	"alex":[[-73.04,1.31,-61.8],[-75.86,1.21,-60.37],35.,10.22],
-	"paseo":[[-74.7,1.84,-56.2],[-84.4,2.6,-71.8],48.,10.27]
+	"paseo":[[-74.7,1.84,-56.2],[-84.4,2.6,-71.8],48.,10.27],
+	"peatones":[[-48.,1.43,-111.],[-33.,.47,-135.],41.,11.1]
 }
 
 func _initialize():
@@ -114,6 +115,22 @@ func start():
 		game.city.update_sun(spot[3],12.)
 		game.traffic.refresh(Vector2(eye.x,eye.z),true)
 		game.traffic.show_vehicles(.1,game.city.night)
+		if key=="peatones":
+			# Frame several normal walking poses, at a human eye height.
+			for extra in game.traffic.people.duplicate():
+				if extra.flat().distance_to(Vector2(eye.x,eye.z))<13.:
+					game.traffic.zebras.forget(extra)
+					game.traffic.people.erase(extra)
+					extra.queue_free()
+			var f=Vector2(15.,-24.).normalized()
+			for visitor in [[0,3.8,.22,.306],[7,4.2,-1.47,.05],[9,5.86,1.63,.686],[4,7.9,.37,.912],[10,10.,-1.42,.37]]:
+				var point=Vector2(eye.x,eye.z)+f*visitor[1]+f.orthogonal()*visitor[2]
+				var actor=game.hero if visitor[0]==0 else game.traffic._make_ped(point,visitor[0])
+				actor.set_xz(point)
+				actor.position.y=game.nav.ground(point)
+				actor.rotation.y=atan2(f.x,f.y)+(PI if visitor[0] in [7,4] else 0.)
+				actor.phase=visitor[3]*TAU
+				actor.pose(.016,1.47)
 		game.camera.look_at_from_position(eye,pos)
 		game.camera.fov=spot[2]
 		for i in 2:await RenderingServer.frame_post_draw

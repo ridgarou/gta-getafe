@@ -12,6 +12,13 @@ var previous := Vector2.INF
 var previous_mode := -1
 var previous_scale := 0.
 var previous_radius := 0.
+const GRID:=256.
+const GREENS:={"park":Color("306354"),"garden":Color("305747"),"pitch":Color("48766b")}
+var layers:={}
+var parks:=[]
+var features:=[]
+var cells:={}
+var mapped:=false
 
 func setup(owner_chart):
 	chart=owner_chart
@@ -30,6 +37,85 @@ func sync():
 	previous_mode=mode
 	previous_scale=chart.mag
 	queue_redraw()
+
+func load_places():
+	if !layers.is_empty() or mapped:return
+	layers=JSON.parse_string(FileAccess.get_file_as_string("res://world/detail.json"))
+	parks=layers.parks
+
+func _index_details():
+	if mapped:return
+	load_places()
+	for entry in layers.features:
+		var points=PackedVector2Array()
+		var xy=entry[1]
+		var rect=Rect2(Vector2(xy[0],xy[1]),Vector2.ZERO)
+		for j in range(0,xy.size(),2):
+			var p=Vector2(xy[j],xy[j+1])
+			points.append(p)
+			rect=rect.expand(p)
+		if GREENS.has(entry[0]) and Geometry2D.triangulate_polygon(points).is_empty():continue
+		chart.g.nav._distribute(cells,rect,GRID,features.size())
+		features.append([entry[0],points,rect])
+	for row in layers.stripes:
+		var center=Vector2(row[0],row[1])
+		var rect=Rect2(center-Vector2.ONE*9.,Vector2.ONE*18.)
+		chart.g.nav._distribute(cells,rect,GRID,features.size())
+		features.append(["zebra",center,rect,Vector2(row[2],row[3]),row[4]])
+	layers.clear()
+	mapped=true
+
+func _nearby(region:Rect2)->Array:
+	_index_details()
+	var visible_items=[]
+	var seen={}
+	var lo=Vector2i((region.position/GRID).floor())
+	var hi=Vector2i((region.end/GRID).floor())
+	for x in range(lo.x,hi.x+1):
+		for z in range(lo.y,hi.y+1):
+			for i in cells.get(Vector2i(x,z),[]):
+				if seen.has(i):continue
+				seen[i]=true
+				if region.intersects(features[i][2]):visible_items.append(features[i])
+	return visible_items
+
+func _outdoors(items:Array,mag:float):
+	for item in items:
+		var kind=item[0]
+		if !GREENS.has(kind) or item[2].get_area()*mag*mag<41.:continue
+		draw_colored_polygon(item[1],GREENS[kind])
+		if kind=="pitch":
+			var border=item[1].duplicate()
+			border.append(border[0])
+			draw_polyline(border,Color("c9e6d681"),.91/mag,true)
+	for item in items:
+		var line=item[1]
+		match item[0]:
+			"rail":
+				draw_polyline(line,Color("162833"),maxf(2.61,2.4/mag),true)
+				draw_polyline(line,Color("9cb5bd"),maxf(1.05,1./mag),true)
+				if mag>1.3:
+					for i in range(1,line.size()):draw_dashed_line(line[i-1],line[i],Color("162833"),1.46,3.8)
+			"bike":
+				if mag>.84:draw_polyline(line,Color("5de4c8ae"),maxf(.78,1.39/mag),true)
+			"walk":
+				if mag>.84:draw_polyline(line,Color("cad3b38d"),maxf(.56,.92/mag),true)
+
+func _stripes(items:Array,mag:float):
+	if mag<2.39:return
+	for item in items:
+		if item[0]!="zebra":continue
+		var center=item[1]
+		var along=item[3].normalized()*1.45
+		var width=item[3].orthogonal()
+		var n=maxi(4,roundi(width.length()*1.65))
+		for j in range(n):
+			var at=center+width*((2.*j+1.)/n-1.)
+			draw_line(at-along,at+along,Color("f7f5ebc7"),.56,true)
+		if item[4]:
+			var p=center+width*1.17+along*1.35
+			draw_circle(p,3.7/mag,Color("17323b"))
+			draw_circle(p,2.19/mag,Color("ffd676"))
 
 func _load_closeup():
 	if photo:return
@@ -64,7 +150,12 @@ func _draw():
 		if photo:draw_texture_rect(photo,CENTRE,false,Color(.88,.93,.97,clampf((mag-.35)*4.,0.,1.)))
 	if mag<.36:return
 	var edges=nav.near_edges(previous,previous_radius)
-	if !aerial and mag>.73:_buildings(nav,region,mag)
+	var details=[]
+	if !aerial and mag>.73:
+		if chart.full:
+			details=_nearby(region)
+			_outdoors(details,mag)
+		_buildings(nav,region,mag)
 	if aerial:
 		# Fine, translucent lines identify traversable streets without filling
 		# the photographic surface. Suppress them at house-level magnification.
@@ -75,7 +166,9 @@ func _draw():
 			var w=(2.7 if edge[4]==2 else 1.53)/mag
 			var col=Color("f9d99d") if edge[4]==2 else Color("f6f5e5")
 			draw_line(a,b,Color(col,strength),w,true)
-	else:_roads(nav,edges,mag)
+	else:
+		_roads(nav,edges,mag)
+		if chart.full:_stripes(details,mag)
 	if mag>1.17:
 		for edge in edges:
 			if edge[5]!=1 or edge[4] in [3.,4.]:continue

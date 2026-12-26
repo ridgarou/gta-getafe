@@ -33,12 +33,23 @@ func start():
 		for place in game.Guide.VIEWS:
 			var spot=place[1]
 			expect(spot.distance_to(chart.unproject(chart.project(spot)))<.009,place[0]+" projection")
+	var layer=chart.layer
+	layer._index_details()
+	expect(layer.mapped and layer.parks.size()>39,"Park and square labels")
+	expect(layer.features.size()>6100,"Foreground map data")
+	var index=0
+	for p0 in nav.data.crossings:
+		if index%29==0:
+			var p1=nav.vec(p0)
+			var rows=layer._nearby(Rect2(p1-Vector2.ONE*10,Vector2.ONE*20))
+			expect(rows.any(func(e):return e[0]=="zebra" and e[1].distance_to(p1)<.01),"Crossing in close-up map")
+		index+=1
 	chart.frame_city()
 	expect(chart.zoom==1. and chart.center.is_equal_approx(nav.bounds.get_center()),"Municipal extent")
 	chart.follow_player()
 	expect(chart.center.is_equal_approx(game.focus2()),"Recenter")
 	ui._begin_search()
-	for term in ["PERALES DEL RIO","sector3","el bercial","avenida de españa","campo","calle madrid","magdalena","cerro de los angeles","Pías","CIBELINA"]:
+	for term in ["PERALES DEL RIO","sector3","el bercial","avenida de españa","campo","calle madrid","magdalena","cerro de los angeles","Pías","CIBELINA","parque de la alhóndiga","parque central del bercial","parque de andalucia"]:
 		ui._search_text(term)
 		expect(!ui.search_rows.is_empty(),"Search "+term)
 	ui._search_text("qxyzvvvvvvvv")

@@ -22,9 +22,13 @@ var portrait:=-1
 var saved_visibility:=true
 var mouse_free:=false
 var recoil:=0.
+var cockpit=preload("res://game/cockpit.gd").new()
 
 func setup():
 	current=true
+	add_child(cockpit)
+	cockpit.top_level=true
+	cockpit.hide()
 	far=3650
 	near=.138
 	fov=62.
@@ -110,6 +114,9 @@ func update(game,dt:float):
 	game_time+=dt
 	var car=game.vehicle
 	var center:Vector3=game.focus3()
+	var seated=mode==2 and car!=null and car.spec.has("seat") and game.state=="play" and !game.look_back
+	if !seated and cockpit.visible:cockpit.release()
+	near=.074 if seated else .138
 	if game.state=="photo":
 		if game.pad:
 			var axis=Vector2(game.stick(JOY_AXIS_RIGHT_X),game.stick(JOY_AXIS_RIGHT_Y))
@@ -178,6 +185,25 @@ func update(game,dt:float):
 			dist=2.34
 			focus_h=1.54
 			ideal_fov=49.
+	if seated:
+		cockpit.drive(game,car,dt)
+		var tilt_cab=clampf(.119+(tilt-.269)*.53,-.154,.451)
+		var turn_cab=clampf(wrapf(yaw-car.rotation.y,-PI,PI),-1.11,1.11)
+		var bob=Vector3(clampf(car.steer*absf(car.speed)*.00057,-.017,.017),0.,0.)
+		quake=move_toward(quake,0.,dt*1.67)
+		if game.shake:
+			bob.y=sin(game_time*104.)*quake*.047
+			bob.z=cos(game_time*81.)*quake*.036
+		global_transform=cockpit.global_transform*Transform3D(Basis.from_euler(Vector3(-tilt_cab,turn_cab,0.)),bob)
+		fov=lerpf(fov,68.+minf(4.,absf(car.speed)*.094),minf(1.,dt*9.))
+		target_smooth=center+Vector3.UP*1.4
+		reset=false
+		game.hero.visible=false
+		return
+	if first and car and game.look_back:
+		angle=car.rotation.y+PI
+		dist=-car.spec.length*.535
+		pitch=.073
 	if !first:
 		dist*=zoom*(1.46 if mode==1 else 1.)
 		if mode==1:pitch+=.149

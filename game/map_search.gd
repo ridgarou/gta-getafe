@@ -46,10 +46,14 @@ func build(g):
 		for point in row[2]:
 			if point.distance_squared_to(average)<nearest.distance_squared_to(average):nearest=point
 		_add(street,nearest,3)
+	g.ui.chart.layer.load_places()
+	for park in g.ui.chart.layer.parks:_add(park[0],Vector2(park[1],park[2]),4)
 
 func find_places(query:String)->Array:
 	var key=normalize(query)
 	var tokens=key.split(" ",false)
+	if tokens.size()>2:
+		for link in ["de","del","la","las","los"]:tokens.erase(link)
 	var found=[]
 	for item in entries:
 		if key=="" and item[3]>1:continue

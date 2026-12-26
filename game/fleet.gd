@@ -8,6 +8,7 @@ const DEFAULTS = {"taxi":7,"ambulance":7,"bus":2,"police":7,"fire":4,"forklift":
 var types: Dictionary
 var meshes: Dictionary
 var shade: PlaneMesh
+var wetness:=0.
 var fixed: ShaderMaterial
 var rng := RandomNumberGenerator.new()
 

@@ -50,6 +50,29 @@ class Buffer:
         self.cols.extend(struct.pack('<4f',*rgb(c),style/255)*l)
         self.count+=l
 
+    def index_vertices(self):
+        """Weld matching corners only. Preserve every UV seam and normal break."""
+        if not self.count:
+            return
+        chunks=(self.pts,self.nrms,self.cols,self.uvs)
+        parts=(12,12,16,8)
+        out=[bytearray() for _ in chunks]
+        seen={}
+        indices=[]
+        for i in range(self.count):
+            key=b''.join(data[i*width:(i+1)*width] for data,width in zip(chunks,parts))
+            new=seen.get(key)
+            if new is None:
+                new=len(seen)
+                seen[key]=new
+                for target,data,width in zip(out,chunks,parts):
+                    target.extend(data[i*width:(i+1)*width])
+            indices.append(new)
+        self.pts,self.nrms,self.cols,self.uvs=out
+        self.count=len(seen)
+        ids=[indices[v] for (v,) in struct.iter_unpack('<I',self.idx)]
+        self.idx=bytearray(struct.pack(f'<{len(ids)}I',*ids))
+
     def serialize(self,compress):
         raw=bytearray()
         for kind,buf,width in [(36,self.pts,12),(36,self.nrms,12),(37,self.cols,16),(35,self.uvs,8),(30,self.idx,4)]:
@@ -138,6 +161,11 @@ class Model:
             self.tri((x,y,z),(x+b[0]*r,y,z+b[1]*r),(x+a[0]*r,y,z+a[1]*r),c,style,(0,1,0))
 
     def serialize(self,path):
+        if path.name in ('fleet.k13','people.k13'):
+            before=sum(b.count for b in self.buffers.values())
+            for b in self.buffers.values():
+                b.index_vertices()
+            print('Instanced vertex count',before,'->',sum(b.count for b in self.buffers.values()))
         with open(path,'wb') as f:
             compressor=zstandard.ZstdCompressor(level=18).compress
             f.write(b"K13Z")

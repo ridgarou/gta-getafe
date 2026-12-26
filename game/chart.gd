@@ -155,6 +155,40 @@ func label_text(value:String,loc:Vector2,font_face:Font,fs:int,col:Color,occupie
 			return true
 	return false
 
+func _park_names(occupied:Array):
+	if mag<.79:return
+	layer.load_places()
+	var shown=0
+	for park in layer.parks:
+		if park[3]*mag*mag<3210.:break
+		var point=Vector2(park[1],park[2])
+		var pos=project(point)
+		if !Rect2(Vector2(24,22),size-Vector2(48,44)).has_point(pos):continue
+		if label_text(park[0],pos,bold,14,MINT,occupied):
+			pickables.append([pos,point,park[0]])
+			shown+=1
+			if shown>=5:break
+
+func _road_name(entry:Array,loc:Vector2,occupied:Array)->bool:
+	var label=entry[0]
+	var fs=15 if mag>1.3 else 14
+	if mag<1.46:return label_text(label,loc,bold,fs,Color("fff3d3"),occupied)
+	var angle=entry[2]
+	var width=text_width(label,bold,fs)+9.
+	if width>entry[3]*mag*1.52:angle=0.
+	var c=absf(cos(angle))
+	var s=absf(sin(angle))
+	var dimensions=Vector2(c*width+s*20.,s*width+c*20.)
+	var area=Rect2(loc-dimensions*.5,dimensions)
+	if !Rect2(Vector2(8,8),size-Vector2(16,16)).encloses(area):return false
+	for other in occupied:
+		if area.intersects(other):return false
+	draw_set_transform(loc,angle)
+	txt(label,0.,fs*.35,fs,Color("fff7df"),bold,1,-1.,4.)
+	draw_set_transform(Vector2.ZERO,0.)
+	occupied.append(area)
+	return true
+
 func _streets(occupied:Array):
 	if mag!=street_scale or center.distance_to(street_center)*mag>64.:
 		street_center=center
@@ -169,14 +203,15 @@ func _streets(occupied:Array):
 			var b=g.nav.nodes[e[1]]
 			if a.distance_to(b)*mag<20.:continue
 			var label=e[3].replace("Calle ","C/ ").replace("Avenida ","Av. ").replace("Paseo ","P.º ")
-			names.append([label,(a+b)*.5])
+			var angle=wrapf(a.direction_to(b).angle(),-PI*.5,PI*.5)
+			names.append([label,(a+b)*.5,angle,a.distance_to(b)])
 			visited[e[3]]=true
 			if names.size()>=90:break
 	var shown=0
 	for entry in names:
 		var loc=project(entry[1])
 		if !Rect2(Vector2(24,16),size-Vector2(48,32)).has_point(loc):continue
-		if label_text(entry[0],loc,bold,16 if mag>1.3 else 14,Color("fff3d3"),occupied):
+		if _road_name(entry,loc,occupied):
 			occupied.append(Rect2(loc-Vector2(72,29),Vector2(144,58)))
 			shown+=1
 			if shown>=24:break
@@ -187,6 +222,9 @@ func _draw():
 	var viewport=Rect2(Vector2.ZERO,size)
 	pickables.clear()
 	var occupied=[Rect2(10,size.y-45,658,41),Rect2(10,10,148,38),Rect2(size.x-124,size.y-52,109,38),Rect2(size.x-57,4,50,53)]
+	if full:
+		for pin in [p,g.destination,selected_point]:
+			if pin.is_finite():occupied.append(Rect2(project(pin)-Vector2.ONE*15.,Vector2.ONE*30.))
 	if g.route.size()>1:
 		var path=PackedVector2Array()
 		path.append(project(p))
@@ -238,6 +276,7 @@ func _draw():
 			if j==0 or loc.distance_to(project(p))<15.:loc.y-=42 if zoom>5.5 else 23
 			if label_text(label.to_upper(),loc,face,fs,c,occupied,j==0 and zoom<5.5) and show_layers==0:
 				pickables.append([loc,q,label])
+		if show_layers==ZONES:_park_names(occupied)
 		if zoom>5.5:_streets(occupied)
 		if selected_point!=Vector2.INF:
 			var q=project(selected_point)

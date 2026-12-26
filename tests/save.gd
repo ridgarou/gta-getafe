@@ -29,8 +29,15 @@ func start():
 	game.simulate(1./60.,Vector2.ZERO,false,false,0.,false)
 	game.traffic.level=2
 	game.vehicle.nitro=34.
+	game.vehicle.set_registration(785421)
+	var plate=game.vehicle.plate_text()
 	game.waypoint_to(Vector2(442,228),"Centro de radio")
 	var d=saves.snapshot(game)
+	var legacy=d.duplicate(true)
+	legacy.car.erase("registration")
+	expect(saves.valid(legacy),"Load a v0.3 vehicle without a registration")
+	legacy.car.registration="broken"
+	expect(!saves.valid(legacy),"Reject an invalid registration")
 	expect(saves.store(d),"Save creation")
 	var loaded=saves.read()
 	if loaded.is_empty():
@@ -58,6 +65,7 @@ func start():
 	game._restore(loaded)
 	expect(game.vehicle!=null and game.vehicle.nitro==34.,"Resume driving with correct turbo")
 	expect(game.traffic.level==2,"Wanted level persists")
+	expect(game.vehicle.plate_text()==plate and game.vehicle.registration==785421,"Plate persists when resuming a car")
 	expect(game.jobs.active and game.jobs.stage==1,"Mission checkpoint persists")
 	expect(game.waypoint==Vector2(442,228) and game.destination_name=="Centro de radio","GPS persists")
 	for file in [saves.path,saves.temp,saves.backup]:

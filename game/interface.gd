@@ -3,13 +3,13 @@ extends "res://game/hud.gd"
 const Chart=preload("res://game/chart.gd")
 const HELP=[
 	["A PIE",[
-		["W A S D","Moverte respecto a la cámara"],["RATÓN","Mirar alrededor"],["SHIFT","Correr"],["ESPACIO","Saltar"],
+		["W A S D","Moverte respecto a la cámara"],["RATÓN","Mirar alrededor"],["B / SHIFT","Pasear o trotar / Correr"],["ESPACIO","Saltar"],
 		["CTRL","Agacharte"],["F","Subir o tomar un vehículo"],["X","Golpe corto"],["CLIC DER.","Apuntar"],["CLIC IZQ.","Lanzar pintura"],
 		["E","Taller, estación o vehículo"],["V","Mirar atrás"]]],
 	["AL VOLANTE",[
 		["W / S","Acelerar, frenar o retroceder"],["A / D","Girar"],["ESPACIO","Freno de mano y derrape"],["SHIFT","Turbo"],
 		["F","Bajar con el vehículo parado"],["H","Claxon o sirena"],["L","Luces"],["R","Cambiar de emisora"],
-		["C","Cambiar de cámara"],["RUEDA","Acercar o alejar"],["RETROCESO","Volver a la carretera"]]],
+		["C / RUEDA","Cambiar de cámara y zoom"],["Z / X / I","Intermitentes y emergencia"],["RETROCESO","Volver a la carretera"]]],
 	["CIUDAD Y VUELO",[
 		["M","Mapa y navegación"],["TAB","Teléfono"],["J","Encargos"],["G","Garaje o taller"],
 		["P","Modo foto"],["F5","Guardar partida"],["N / F6","Cambiar la hora o el tiempo"],["ESC","Pausa o volver"],
@@ -90,6 +90,10 @@ func _draw():
 	cur_list_count=0
 	if g.state=="play":
 		hud()
+		return
+	if g.street_view.active:
+		_street_panorama()
+		feedback()
 		return
 	if g.state=="photo":
 		# Suppress feedback as well as the controls in the frame sent to disk.
@@ -523,6 +527,8 @@ func _end_search():
 
 func _pick_result(row):
 	_end_search()
+	browse_postcards=false
+	chart.preview=-1
 	chart.selected_point=row[1]
 	chart.selected_name=row[0]
 	chart.selected_area=g.nav.area(row[1])[0]
@@ -582,6 +588,7 @@ func _map():
 	button(1174,746,211,44,"Volver","back",null,"exit")
 	var hint=(search_query+"▏") if searching else "Buscar calle, barrio o lugar"
 	button(294,40,468,45,hint,"search" if !searching else "cancel_search",null,"pin","B" if !searching else "ESC",searching)
+	if !searching:button(787,40,218,45,"Vista 3D","panorama",null,"photo","X" if g.pad else "V")
 	var upcoming=Chart.LAYERS[(map_filter+1)%Chart.LAYERS.size()]
 	cap(687,777,"O","Callejero" if chart.aerial else "Vista aérea",PAPER)
 	cap(894,777,"RB" if g.pad else "TAB","Ver "+upcoming.to_lower(),MINT)
@@ -676,6 +683,7 @@ func _activate(id:int,d:=1):
 			chart.selected_area=g.nav.area(value[1])[0]
 			if chart.zoom>1.12:chart.center=value[1]
 			g.waypoint_to(value[1],value[0])
+		"panorama":_panorama()
 		"go":_map_travel()
 		_:g.set_state(action)
 
@@ -716,6 +724,43 @@ func _filter(d:=1):
 	if map_filter==Chart.PLACES:_show_view(0)
 	items.clear()
 	queue_redraw()
+
+func _panorama():
+	if searching or g.state!="map":return
+	if map_filter==Chart.PLACES and browse_postcards and chart.preview>=0:
+		var row=g.Guide.VIEWS[chart.preview]
+		g.street_view.start(g,row[1],row[0])
+	else:g.street_view.start(g,chart.selected_point,chart.selected_name)
+
+func _street_panorama():
+	var view=g.street_view
+	var width=clampf(text_width(view.title,bold,27)+58.,384.,689.)
+	panel(46,38,width,96,PANEL)
+	bg(46,38,5,96,MINT)
+	symbol("photo",Vector2(79,67),11.,MINT)
+	fit("VISTA 3D   /   "+view.district.to_upper(),102,74,19,width-75,MINT,BLOCK)
+	fit(view.title,72,112,27,width-47,PAPER,bold)
+	var centre=Vector2(1334,98)
+	dot(centre,58.,PANEL)
+	draw_arc(centre,39.,0.,TAU,64,ink(LIGHT,.51),1.6,true)
+	for j in 4:
+		var pt=centre+Vector2.UP.rotated(j*PI*.5)*44.
+		var label=["N","E","S","O"][j]
+		dot(pt,11.,INK)
+		txt(label,pt.x,pt.y+5.,15,HONEY if j==0 else LIGHT,BLOCK,1)
+	var angle=-view.yaw
+	var fan=PackedVector2Array([centre])
+	for j in 19:fan.append(centre+Vector2.UP.rotated(angle+deg_to_rad(view.fov)*(j/18.-.5))*38.)
+	draw_colored_polygon(fan,ink(MINT,.36))
+	triangle(centre,15.,angle,PAPER)
+	triangle(centre,10.,angle,MINT)
+	round_box(142,729,1156,55,PANEL,8.)
+	var x=cap(163,763,"RS" if g.pad else "RATÓN","Mirar")
+	x=cap(x,763,"↑ ↓" if g.pad else "W / S","Avanzar o volver")
+	x=cap(x,763,"LT / RT" if g.pad else "RUEDA","Zoom")
+	x=cap(x,763,"A" if g.pad else "INTRO","Marcar ruta",MINT)
+	x=cap(x,763,"Y" if g.pad else "F","Viajar",HONEY)
+	cap(x,763,"B" if g.pad else "ESC","Volver al mapa")
 
 func _map_travel():
 	if searching and selected+scroll<search_rows.size():_pick_result(search_rows[selected+scroll])
@@ -787,6 +832,8 @@ func handle(event,key):
 				_show_view(scroll+selected)
 	if key==0:return
 	match key:
+		KEY_V:
+			if g.state=="map":_panorama()
 		KEY_B:
 			if g.state=="map":_begin_search()
 		KEY_HOME:

@@ -54,7 +54,7 @@ func valid(s)->bool:
 		if typeof(s.car.get("code"))!=TYPE_STRING:return false
 		for k in ["health","paint"]:
 			if !_number(s.car.get(k)):return false
-		for k in ["y","nitro"]:
+		for k in ["y","nitro","registration"]:
 			if s.car.has(k) and !_number(s.car[k]):return false
 		if s.car.has("owned") and typeof(s.car.owned)!=TYPE_BOOL:return false
 	return true
@@ -73,7 +73,7 @@ func snapshot(game)->Dictionary:
 		"active":game.jobs.active,"index":game.jobs.index,"stage":game.jobs.stage,
 		"required_car":game.jobs.initial_vehicle,"saved":Time.get_datetime_string_from_system(false,true)}
 	if v:
-		d.car={"code":v.code,"health":v.health,"paint":v.paint,"y":v.position.y,"nitro":v.nitro,"owned":v.owned}
+		d.car={"code":v.code,"health":v.health,"paint":v.paint,"y":v.position.y,"nitro":v.nitro,"owned":v.owned,"registration":v.registration}
 	if game.waypoint!=Vector2.INF:
 		d.waypoint=[game.waypoint.x,game.waypoint.y]
 		d.destination=game.destination_name

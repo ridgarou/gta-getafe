@@ -176,16 +176,19 @@ class Car:
                 k=(inner+.124+j*.167)*s
                 px,py,pz=self.end(-1,k,.719+k*k*.144,.027)
                 oval(m,(px,py,pz),(.062,.038,.019),'bac6c5',CHROME,12,6)
-                oval(m,(px,py,pz-.024),(.043,.029,.008),LED,HEAD,10,5)
+                oval(m,(px,py,pz-.021),(.051,.033,.011),'37445c',LENS,18,8)
+                oval(m,(px,py,pz-.032),(.032,.024,.009),LED,HEAD,18,9)
+                arc=[(px+.048*math.cos(a),py+.034*math.sin(a),pz-.032) for a in rangef(24,.197,math.tau-.28)]
+                tube(m,arc,.0037,'ddeeff',HEAD,6)
             self.mask(-1,(inner+.018)*s,(outer-.018)*s,.777,.809,.048,LED,HEAD,11,.144)
             self.mask(-1,(outer-.074)*s,(outer-.02)*s,.648,.795,.048,LED,HEAD,5,.144)
             self.mask(-1,(inner+.025)*s,(outer-.031)*s,.634,.655,.038,'8fa7af',CHROME,11,.144)
+            self.mask(-1,(outer-.102)*s,(outer-.014)*s,.632,.805,.059,'c17626',TURN,7,.144)
             if self.coupe:
                 tube(m,[self.lid(z,s*.836) for z in rangef(10,-self.l*.98,-self.l*.77)],.012,'f2b257',AMBER,5)
         self.mask(-1,-.094,.094,.653,.796,.047,'283440',steps=4)
         self.mask(-1,-.061,.061,.69,.748,.064,SILVER,CHROME,3,taper=.42)
-        if not self.coupe:
-            m.panel(0,.483,-self.l-.067,.45,.117,.045,'d5d6c5',MARK)
+        m.plate(-self.l-.068,lerp(self.floor+.04,self.peak(-self.l),.373))
 
     def rear_lights(self):
         m=self.m
@@ -205,6 +208,8 @@ class Car:
                 a=.537+j*.052
                 self.mask(1,s*a,s*(a+.022),.735,.788,.055,'f21f32',TAIL,1,-.025)
             self.mask(1,s*.69,s*.86,.249,.293,.051,REDLIGHT,TAIL,5,.013)
+            self.mask(1,s*.795,s*.877,.738,.808,.065,'aa5715',TURN,6,-.026)
+            self.mask(1,s*.481,s*.542,.735,.796,.064,'d8d1c6',REVERSE,5,-.025)
             # Tapered rear diffuser with polished finishers.
             for j in range(3):
                 m.panel(s*(.087+j*.121),self.floor+.027,l-.085,.023,.163,.288,BLACK)
@@ -293,7 +298,8 @@ class Car:
             z-=.049
             oval(m,(x,y,z),(.125,.066,.094),M,BODY,15,7,.64,s*.097)
             oval(m,(x,y,z+.064),(.108,.052,.04),BLACK,0,13,7,.73,s*.097)
-            oval(m,(x,y,z+.071),(.096,.048,.036),GLASSBLUE,WINDOW,12,7,.75,s*.097)
+            oval(m,(x,y,z+.071),(.096,.048,.036),GLASSBLUE,WINDOW,16,9,.75,s*.097)
+            oval(m,(x+s*.021,y-.006,z-.085),(.083,.009,.012),'d78325',TURN,13,6,.78,s*.097)
         def roof(x,t):
             a=self.pane(-1,x,1.)
             b=self.pane(1,x,1.)
@@ -352,6 +358,11 @@ class Car:
                 x,y,z0=self.side(s,z-.21,v,.013)
                 oval(m,(x,y,z0),(.014,.028,.113),TRIM,0,10,6,.83)
                 oval(m,(x+.011*s,y+.008,z0),(.017,.017,.089),M if self.sport else SILVER,BODY if self.sport else CHROME,10,6,.78)
+        # Parked blades and rubber edging follow the real windscreen curvature.
+        for center in (-.457,.432):
+            path=[self.pane(-1,center+t*.376,.055+.018*t) for t in rangef(14,-1.,1.)]
+            tube(m,[(x,y+.006,z-.014) for x,y,z in path],.008,BLACK,TRIM_DARK,8)
+            tube(m,[self.pane(-1,center+.231,.007),path[6]],.009,INK,TRIM_DARK,8)
         if self.sport:
             for i in range(7):
                 x=(i-3)*.116
@@ -359,17 +370,70 @@ class Car:
                 b=self.pane(1,x,.124)
                 tube(m,[a,b],.008,INK,0,4)
 
+    def distant(self):
+        """Keep the original silhouette and light positions at road distances."""
+        m=self.m
+        m.detail(5)
+        sections=rangef(18,-self.l,self.l)
+        for axle in self.axles:
+            sections.extend(axle-self.radius*math.cos(t) for t in rangef(8,.002,PI-.002))
+        sections=sorted(sections)
+        for s in (-1,1):
+            surface(m,lambda z,t:self.side(s,z,t),sections,[0,.56,.79,1.],M,BODY,(s,0,0))
+            surface(m,lambda x,y:self.pane(s,x,y),rangef(7,-1.,1.),3,GLASSBLUE,WINDOW,(0,.38,s))
+            surface(m,lambda t,v:self.window(s,t*.84,v),6,3,GLASSBLUE,WINDOW,(s,0,0))
+            surface(m,lambda t,v:self.window(s,.84+t*.16,v),2,3,M,BODY,(s,0,0))
+            tube(m,[self.window(s,.56,v) for v in rangef(2)],.046,BLACK,TRIM_DARK,5)
+            for i in [0,1]:
+                tube(m,[self.window(s,i,t) for t in rangef(3)],.041,M,BODY,6)
+            self.mask(-1,s*.43,s*.935,.645,.795,.035,LED,HEAD,5,.127)
+            self.mask(1,s*.452,s*.914,.66,.85,.042,REDLIGHT,TAIL,5,-.029)
+            self.mask(-1,s*.864,s*.942,.643,.795,.052,'da8117',TURN,2,.127)
+            self.mask(1,s*.816,s*.911,.707,.838,.055,'b86b16',TURN,2,-.028)
+            self.mask(1,s*.449,s*.545,.706,.797,.055,'ecdcce',REVERSE,2,-.028)
+            surface(m,lambda u,t:self.end(s,u,t),rangef(8,-1,1),[0,.62,1],M,BODY,(0,0,s))
+        surface(m,lambda x,z:self.lid(z,x),rangef(8,-1.,1.),sections,M,BODY,(0,1,0))
+        surface(m,lambda x,v:blend(self.pane(-1,x,1),self.pane(1,x,1),v),rangef(6,-1.,1.),3,M,BODY,(0,1,0))
+        self.mask(-1,-.58,.58,.154,.558,.045,BLACK,steps=6)
+        self.mask(1,-.95,.95,.04,.274,.05,BLACK,steps=9)
+        for i in (-1,1):
+            m.panel(0,self.h*.61,i*(self.l+.059),.542,.137,.04,'e3e1cf',MARK)
+        if self.key=='taxi':
+            m.panel(0,self.roof_height+.185,.11,.646,.197,.279,'fae79b',HEAD)
+        elif self.key=='police':
+            m.bar(self.roof_height+.134,.11,1.39)
+        if self.sport:
+            m.panel(0,self.h+.242,.898*self.l,1.86,.057,.184,TRIM)
+            for s in (-1,1):
+                m.panel(.577*s,self.h+.118,.866*self.l,.027,.221,.092,BLACK)
+
     def build(self):
         self.shell()
         self.canopy()
         self.front_grille()
         self.rear_lights()
         self.doors()
+        from cockpit import cabin_for_car
+        cabin_for_car(self)
+        self.distant()
+
+
+def distant_wheel(m):
+    m.focus(48,0)
+    def spin(profile,col,style):
+        grid(m,[[(x,y*r,z*r) for y,z in rings(16,0.)] for x,r in profile],col,style,closed=True)
+    spin([(-.51,.7),(-.49,.944),(-.288,1),(.288,1),(.49,.944),(.51,.7)],'202124',0)
+    for s in (-1,1):
+        spin([(.52*s,.64),(.548*s,.72),(.49*s,.76)],'7d858e',CHROME)
+        m.pipe((.37*s,0,0),(.46*s,0,0),.671,'464b51',0,14)
+        for i in range(5):
+            a=TAU*i/5
+            m.pipe((.48*s,0,0),(.533*s,.662*math.cos(a),.662*math.sin(a)),.067,SILVER,CHROME,5)
 
 
 def wheel(m,bike=False):
     """Rounded radial tyre, recessed barrel, split spokes and hub."""
-    count=36 if bike else 44
+    count=42 if bike else 56
     def spin(profile,col,style):
         pts=[[(x,y*r,z*r) for y,z in rings(count,0.)] for x,r in profile]
         grid(m,pts,col,style,closed=True)
@@ -380,7 +444,7 @@ def wheel(m,bike=False):
         spin([(.388*s,.675),(.494*s,.676),(.558*s,.702),(.558*s,.747),(.462*s,.767)],SILVER,CHROME)
         if not bike:
             m.pipe((.424*s,0,0),(.431*s,0,0),.64,'494b4e',0,count)
-            m.pipe((.436*s,0,0),(.446*s,0,0),.55,'81878a',0,count)
+            m.pipe((.436*s,0,0),(.446*s,0,0),.55,'81878a',BRAKE_DISK,count)
             m.pipe((.444*s,0,0),(.452*s,0,0),.449,'474b50',0,count)
             for i in range(24):
                 a=i*TAU/24

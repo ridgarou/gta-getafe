@@ -479,6 +479,8 @@ class City(Model):
         print(f'{len(self.polygons)} colliders · {len(self.labels)} signs · {len(self.parked)} parked vehicles')
         from atlas import bake
         bake(self,ROOT)
+        import map_details
+        map_details.build()
 
 
 if __name__=='__main__':

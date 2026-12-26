@@ -1,6 +1,8 @@
 extends Node3D
 ## Streams local traffic, pedestrians, encounters and pursuits around the player.
 const Actor=preload("res://game/actor.gd")
+const Crosswalks=preload("res://game/crosswalks.gd")
+var zebras=Crosswalks.new()
 const CARS=["sedan","compact","suv","taxi","coupe","van","compact","pickup","police","bus","truck","moto","sport","bike","ambulance"]
 var all=[]
 var moving=[]
@@ -39,6 +41,7 @@ func setup(graph,manager,skins):
 	nav=graph
 	fleet=manager
 	avatars=skins
+	zebras.setup(nav)
 	rng.seed=210289
 	for i in nav.data.parking.size():
 		var r=nav.data.parking[i]
@@ -48,7 +51,9 @@ func setup(graph,manager,skins):
 	for s in nav.data.parked:
 		var p=Vector2(s[1],s[2])
 		var car=spawn(s[0],p,s[3],s[4])
-		if s[0]=="sport" and p.distance_to(nav.sport)<.2:car.owned=true
+		if s[0]=="sport" and p.distance_to(nav.sport)<.2:
+			car.owned=true
+			car.set_registration(0)
 
 func spawn(id:String,p:Vector2,yaw:float,color:int=-1):
 	var v=fleet.spawn(self,id,Vector3(p.x,nav.ground(p),p.y),yaw,color)
@@ -128,8 +133,11 @@ func take(v):
 	moving.erase(v)
 	cops.erase(v)
 	v.role="driver"
+	v.signal_to(0)
+	v.detail_at(0.)
 	v.entered=true
 	v.display(true)
+	if !nearby.has(v):nearby.append(v)
 	if v.pilot:
 		v.pilot.queue_free()
 		v.pilot=null
@@ -138,6 +146,7 @@ func take(v):
 
 func leave(v):
 	v.role="park"
+	v.signal_to(0)
 	v.recent=1.35
 	v.emergency=false
 	v.brake=false
@@ -149,19 +158,66 @@ func leave(v):
 	v.pitch=0.
 	v.lift=0.
 
+func _outfit_near(p:Vector2)->int:
+	# Spread the eleven everyday outfits across each block without changing
+	# the random stream that controls traffic and mission fixtures.
+	var first=rng.randi_range(4,14)
+	var distance={}
+	for ped in people:
+		var ds=p.distance_squared_to(ped.flat())
+		if ds<32.*32.:distance[ped.costume]=minf(ds,distance.get(ped.costume,INF))
+	var best=first
+	for i in 11:
+		var pick=4+(first-4+i)%11
+		if !distance.has(pick):return pick
+		if distance[pick]>distance[best]:best=pick
+	return best
+
 func _make_ped(p:Vector2,id:int=-1):
 	var a=Actor.new()
 	add_child(a)
-	a.setup(avatars,fleet,id if id>=0 else rng.randi_range(4,14),rng.randf_range(.917,1.08))
+	a.setup(avatars,fleet,id if id>=0 else _outfit_near(p),rng.randf_range(.917,1.08))
 	a.position=Vector3(p.x,nav.ground(p),p.y)
 	a.phase=rng.randf()*TAU
 	a.second=rng.randf()*4
 	people.append(a)
 	return a
 
+func clear_arrival(v):
+	# A recovery or a delivery can stream a fresh crowd into the driver's path.
+	# Move those walkers to clear parallel pavements before returning control.
+	if v.drive_type not in ["road","two"]:return
+	var f:Vector2=v.forward()
+	var side=f.orthogonal()
+	var half=v.spec.length*.5
+	var offset=nav.near_street(v.flat()).width+1.2
+	for a in people.duplicate():
+		var delta:Vector2=a.flat()-v.flat()
+		var z=delta.dot(f)
+		if z< -half-1. or z>half+13. or absf(delta.dot(side))>v.spec.width*.63+1.:continue
+		zebras.forget(a)
+		var placed=false
+		for direction in [1.,-1.]:
+			var p=v.flat()+f*z+side*direction*maxf(offset,v.spec.width+.81)
+			var end=p+f*6.8
+			if !nav.free_site(p,.36) or !nav.free_site(end,.36) or !_path_clear(p,end):continue
+			if !nav.line_clear(p,end,nav.ground(p)+.36):continue
+			a.set_xz(p)
+			a.position.y=nav.ground(p)
+			a.sidewalk=[p,end]
+			a.path_i=1
+			a.goal=end
+			a.rotation.y=v.rotation.y
+			placed=true
+			break
+		if !placed:
+			people.erase(a)
+			a.queue_free()
+
 func _localize(focus:Vector2):
 	local_edges.clear()
 	walkable.clear()
+	zebras.localize(focus)
 	for e in nav.near_edges(focus,248.):
 		var a=nav.nodes[int(e[0])]
 		var b=nav.nodes[int(e[1])]
@@ -169,6 +225,38 @@ func _localize(focus:Vector2):
 		if e[4]!=3 and a.distance_to(b)>5. and mid.distance_to(focus)<218.:local_edges.append(e)
 		if e[4] in [0.,1.,3.] and a.distance_to(b)>12. and mid.distance_to(focus)<153.:walkable.append(e)
 	previous_area=focus
+
+func _path_clear(a:Vector2,b:Vector2)->bool:
+	for v in nearby:
+		if v.role!="park" or v.height>1.6:continue
+		var p=v.flat()
+		var nearest=Geometry2D.get_closest_point_to_segment(p,a,b)
+		if p.distance_squared_to(nearest)>pow(v.spec.length*.5+.52,2.):continue
+		var radius=v.planar_radius+.349
+		var tip=v.forward()*maxf(0.,v.spec.length*.5-v.planar_radius)
+		var points=Geometry2D.get_closest_points_between_segments(a,b,p-tip,p+tip)
+		if points[0].distance_squared_to(points[1])<radius*radius:return false
+	return true
+
+func _crossing_walkers(focus:Vector2,initial:bool,limit:int):
+	var target=[2,5,8][density]
+	if people.size()>=limit or zebras.occupied.size()>=target:return
+	for id in zebras.local:
+		if zebras.occupied.has(id):continue
+		var center=nav.vec(nav.data.crossings[id])
+		var distance=center.distance_to(focus)
+		if distance>119. or distance<(12. if initial else 59.):continue
+		var row=zebras.site(id)
+		if row.is_empty():continue
+		var route=zebras.path(row,rng.randf()<.5)
+		if not _path_clear(route[0],route[1]) or not _path_clear(route[2],route[3]):continue
+		var p=route[0].lerp(route[1],rng.randf_range(.27,.96))
+		if !nav.free_site(p,.36) or p.distance_to(focus)<(6. if initial else 48.):continue
+		var walker=_make_ped(p)
+		zebras.assign(walker,row,route)
+		var d=walker.goal-p
+		walker.rotation.y=atan2(-d.x,-d.y)
+		if people.size()>=limit or zebras.occupied.size()>=target:break
 
 func _walker(focus:Vector2,initial:bool):
 	if walkable.is_empty():return false
@@ -182,7 +270,8 @@ func _walker(focus:Vector2,initial:bool):
 	if rng.randf()<.5:sidewalk.reverse()
 	var p=sidewalk[0].lerp(sidewalk[1],rng.randf())
 	if p.distance_to(focus)>(112. if initial else 131.) or p.distance_to(focus)<(7. if initial else 59.) or not nav.free_site(p,.36):return false
-	if not nav.free_site(sidewalk[1],.32):return false
+	if not nav.free_site(sidewalk[0],.32) or not nav.free_site(sidewalk[1],.32):return false
+	if !_path_clear(sidewalk[0],sidewalk[1]):return false
 	var person=_make_ped(p)
 	person.sidewalk=sidewalk
 	person.path_i=1
@@ -251,6 +340,7 @@ func refresh(p:Vector2,initial:=false):
 			remove(v)
 	for a in people.duplicate():
 		if a.flat().distance_to(p)>145.:
+			zebras.forget(a)
 			people.erase(a)
 			a.queue_free()
 	_stream_parking(p,initial)
@@ -259,12 +349,17 @@ func refresh(p:Vector2,initial:=false):
 		var distance=v.flat().distance_to(p)
 		var show=distance<([112,152,184][density]) or v.role in ["driver","patrol"]
 		v.display(show)
-		if show:nearby.append(v)
+		if show:
+			v.detail_at(distance)
+			nearby.append(v)
+	for v in moving:
+		if v.pilot:v.pilot.detail_at(v.flat().distance_to(p))
 	var target_cars=[10,20,29][density]
 	for i in (121 if initial else 23):
 		if moving.size()-cops.size()>=target_cars:break
 		_add_ai(p,false,initial)
 	var ped_limit=[15,31,46][density]
+	_crossing_walkers(p,initial,ped_limit)
 	for i in (156 if initial else 22):
 		if people.size()>=ped_limit:break
 		_walker(p,initial)
@@ -275,6 +370,8 @@ func refresh(p:Vector2,initial:=false):
 			a.sidewalk=[q+Vector2(3,-6),q+Vector2(-3,4)]
 			a.goal=a.sidewalk[0]
 			a.rotation.y=rng.randf_range(0.,TAU)
+
+	for person in people:person.detail_at(person.flat().distance_to(p))
 
 func closest(p:Vector2,y:float,max_distance:=3.05):
 	var candidate=null
@@ -299,7 +396,7 @@ func _pedestrians(game,p:Vector2,dt:float):
 		var q=a.flat()
 		var range_sq=q.distance_squared_to(p)
 		var dir=Vector2.ZERO
-		var speed=1.47
+		var speed=Crosswalks.WALK_SPEED
 		a.wait=maxf(0.,a.wait-dt)
 		a.flee=maxf(0.,a.flee-dt)
 		if body and range_sq<62. and absf(body.speed)>4. and body.height<1.6:
@@ -315,28 +412,42 @@ func _pedestrians(game,p:Vector2,dt:float):
 				if absf(a.free_velocity.dot(body.forward()))>.6:
 					a.free_velocity=body.forward().rotated(PI*.5)*(-1 if (q-p).dot(body.forward().rotated(PI*.5))<0 else 1)
 		if a.flee>0.:
+			zebras.forget(a)
 			dir=a.free_velocity
 			speed=5.1
 		elif a.sidewalk.is_empty():
 			a.sidewalk=[q+Vector2(7,3),q+Vector2(-7,-3)]
 			a.goal=a.sidewalk[0]
 		elif a.wait<=0.:
-			if a.goal.distance_to(q)<.55:
-				a.path_i=(a.path_i+1)%a.sidewalk.size()
-				a.goal=a.sidewalk[a.path_i]
-				if rng.randf()<.23:a.wait=2.4
-			dir=q.direction_to(a.goal)
+			if a.goal.distance_to(q)<(.14 if !a.crossing.is_empty() else .55):
+				if !a.crossing.is_empty():
+					zebras.advance(a,game.sim_time,nearby)
+				else:
+					a.path_i=(a.path_i+1)%a.sidewalk.size()
+					a.goal=a.sidewalk[a.path_i]
+					if rng.randf()<.23:a.wait=2.4
+			if a.wait<=0.:dir=q.direction_to(a.goal)
 		if a.stagger>.5:speed=.31
 		var dest=nav.resolve(q+dir*dt*speed,.295,a.position.y)
 		if q.distance_squared_to(dest)<.000001 and dir!=Vector2.ZERO and a.sidewalk:
-			a.path_i=(a.path_i+1)%a.sidewalk.size()
-			a.goal=a.sidewalk[a.path_i]
+			if !a.crossing.is_empty():
+				zebras.forget(a)
+			else:
+				a.path_i=(a.path_i+1)%a.sidewalk.size()
+				a.goal=a.sidewalk[a.path_i]
 			a.free_velocity=a.free_velocity.rotated(1.16)
 		a.set_xz(dest)
 		if dir!=Vector2.ZERO:
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(-dir.x,-dir.y),minf(dt*7.7,1.))
 			if range_sq<4800 or nav.ground_area.has_point(dest):a.position.y=nav.ground(dest)
-		if range_sq<99*99:a.pose(dt,dir.length()*speed)
+		if range_sq<99*99:
+			var glance=0.
+			if range_sq<9.*9. and a.flee<=0. and a.stagger<=0.:
+				var to_player=p-q
+				var angle=wrapf(atan2(-to_player.x,-to_player.y)-a.rotation.y,-PI,PI)
+				if absf(angle)<1.9:glance=clampf(angle,-.76,.76)*(1.-smoothstep(4.,9.,sqrt(range_sq)))
+			a.look=move_toward(a.look,glance,dt*2.7)
+			a.pose(dt,minf(speed,q.distance_to(dest)/maxf(dt,.00001)))
 		if body==null and range_sq<.59 and game.height<.3:
 			var out=q.direction_to(p)
 			a.set_xz(nav.resolve(q-out*dt*1.1,.29,a.position.y))
@@ -373,6 +484,10 @@ func _vehicles(game,p:Vector2,dt:float):
 			var to_node=pos.distance_to(destination)
 			var from_dir=nav.direction(v.previous,v.target)
 			var to_dir=nav.direction(v.target,v.next)
+			if v.supports_signals():
+				var cross=from_dir.cross(to_dir)
+				var will_turn=to_node<clampf(v.speed*2.7,14.,33.) and absf(cross)>.396
+				v.signal_to(int(signf(cross)) if will_turn else 0)
 			if to_node < 17. and from_dir.dot(to_dir)<.95:target_speed=minf(target_speed,6.8)
 			if to_node<minf(4.5,maxf(2.1,v.speed*.34)) or (destination-pos).dot(from_dir)<0:
 				v.previous=v.target
@@ -389,6 +504,10 @@ func _vehicles(game,p:Vector2,dt:float):
 		v.rotation.y=rotate_toward(v.rotation.y,heading,dt*turn_rate)
 		var forward:Vector2=v.forward()
 		var avoid=false
+		if !is_cop and !zebras.occupied.is_empty():
+			var cap=zebras.speed_limit(pos,forward,v.spec.length*.5)
+			target_speed=minf(target_speed,cap)
+			if cap<1.6:at_light=true
 		if absf(turn_speed)>.61:target_speed=minf(target_speed,6.1)
 		if is_cop and dist<3.08:target_speed=0.
 		if !is_cop and dist<14. and game.vehicle==null and game.height<2:

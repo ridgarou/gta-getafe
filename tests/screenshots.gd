@@ -74,6 +74,12 @@ func start():
 			await snap("magdalena")
 			game.ui.chart.aerial=false
 			await snap("plano")
+			game.ui.chart.center=Vector2(500.,-560.)
+			game.ui.chart.zoom=65.
+			await snap("pasos")
+			game.ui.chart.center=Vector2(-961.,-124.)
+			game.ui.chart.zoom=18.
+			await snap("parques")
 			game.ui.chart.frame_city()
 			await snap("termino")
 			game.ui.chart.follow_player()
@@ -88,6 +94,13 @@ func start():
 			game.ui.chart.aerial=true
 			game.ui._filter()
 			await snap("lugares")
+			for shot in [["calle3d",5],["cerro3d",0],["perales3d",36],["bercial3d",33]]:
+				if subset and shot[0] not in subset:continue
+				game.ui._show_view(shot[1])
+				game.ui._panorama()
+				game.msg_time=0.
+				await snap(shot[0])
+				game.street_view.stop(game)
 	game.set_state("play")
 	game.warp(Vector2(35,-234),true)
 	game.vehicle.rotation.y=-.656
@@ -96,8 +109,9 @@ func start():
 	game.sim_time=32.
 	game.card_time=0.
 	game.zone_timer=2.
-	game.vehicle.speed=26.2
-	game.vehicle.velocity=game.vehicle.forward()*26.2
+	game.vehicle.speed=6.9
+	game.vehicle.velocity=game.vehicle.forward()*game.vehicle.speed
+	game.traffic.clear_arrival(game.vehicle)
 	game.jobs.stage=3
 	game.jobs._select(game)
 	game.update_route()
@@ -105,6 +119,31 @@ func start():
 	game._refresh_hud()
 	game.render_frame(.016)
 	await snap("conduccion")
+	if subset.is_empty() or "cabina" in subset or "lluvia" in subset or "espejo" in subset or "nocturna" in subset:
+		game.camera.mode=2
+		game.camera.tilt=.269
+		game.camera.fov=68
+		game.vehicle.steer=0.
+		game.render_frame(.09)
+		await snap("cabina")
+		game.vehicle.steer=-.44
+		game.wetness=1.
+		game.city.update_sun(18.36,game.sim_time,1.)
+		game.camera.cockpit.rain=2.58
+		await snap("lluvia")
+		game.hour=23.18
+		game.city.update_sun(game.hour,game.sim_time,1.)
+		game.camera.cockpit.rain=3.41
+		game.vehicle.steer=0.
+		await snap("nocturna")
+		game.look_back=true
+		await snap("espejo")
+		game.look_back=false
+		game.camera.mode=0
+		game.camera.fov=60.
+		game.vehicle.steer=0.
+		game.wetness=0.
+		game.render_frame(.06)
 	game.hour=22.3
 	game.city.update_sun(game.hour,2.)
 	game.traffic.vandalism(2,game,"Alerta")
@@ -152,6 +191,28 @@ func start():
 	game._refresh_hud()
 	game.update_route()
 	await snap("llegada")
+	for code in ["bus","truck","van","suv","compact","sport"]:
+		var label="puesto_"+code
+		if subset and label not in subset:continue
+		if game.vehicle:game._exit(true)
+		var launch=Vector2(35.,-234.)
+		# Every comparison uses the same camera. Clear only test-scene traffic.
+		for item in game.traffic.all.duplicate():
+			if item.flat().distance_to(launch)<13.:game.traffic.remove(item)
+		game.wetness=0.
+		game.hour=14.32
+		game.jobs.cancel(game)
+		game.traffic.clear_search()
+		game.camera.mode=2
+		game.camera.tilt=.269
+		game.camera.fov=68
+		prepare(code,launch,-.656)
+		game.music_time=0.
+		game.traffic.clear_arrival(game.vehicle)
+		game.vehicle.speed=6.9
+		game.vehicle.steer=.084
+		game.render_frame(.09)
+		await snap(label)
 	game.sfx.shutdown()
 	await create_timer(.14).timeout
 	game.queue_free()
