@@ -2,21 +2,36 @@
 
 **Una aventura de mundo abierto para Windows 11 de 64 bits.** Eres Álex y te quedan once encargos para sacar adelante el concierto de Radio 13. El primer recado empieza en la plaza del Ayuntamiento, junto a un deportivo naranja. Puedes seguir la historia o dejar el coche y salir a explorar.
 
-[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/GetafeK13-0.3.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
+[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/GetafeK13-0.4.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
 
 ![Menú del juego en la plaza del Ayuntamiento](docs/capturas/portada.png)
 
 ## Cómo empezar
 
-1. Descarga [el ZIP del juego](https://github.com/ridgarou/gta-getafe/releases/download/v0.3.0/GetafeK13-0.3.0-Windows-x64.zip) de unos 97 MiB y elige **Extraer todo** en el Explorador de Windows.
+1. Descarga [el ZIP del juego](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/GetafeK13-0.4.0-Windows-x64.zip) de unos 100 MiB y elige **Extraer todo** en el Explorador de Windows.
 2. En la carpeta extraída, abre `GetafeK13.exe`. No hace falta instalar Godot ni iniciar sesión.
 3. Pulsa **Intro** para jugar y **F** para subir al Furia GT. Acelera con **W**, gira a la izquierda con **A** hacia el primer arco y sigue el GPS amarillo hasta la universidad. Frena con **S** al llegar.
 4. Abre los encargos con **J**. Pulsa **Intro** sobre Historia para aceptar el siguiente capítulo o aplazar el que está activo.
 
 El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 se publican juntos en [GitHub Releases](https://github.com/ridgarou/gta-getafe/releases). Las ediciones iniciales también se conservan en [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
 
+## Qué probar en la versión 0.4.0
+
+**Recorre una calle desde el mapa.** Pulsa **M → B**, busca «Calle Madrid» y elige el resultado con **Intro**. Pulsa **V** o haz clic en **Vista 3D**. Gira con el ratón, avanza con **W** y retrocede con **S**. **Esc** vuelve al plano sin mover a Álex. **Intro** marca una ruta hacia el lugar que estás viendo y **F** te lleva allí a pie.
+
+![Vista 3D de la calle Madrid desde el mapa](docs/capturas/calle3d.png)
+
+**Ponte al volante.** Pulsa **C** dos veces desde la cámara inicial del deportivo. Hay 13 vehículos con puesto de conducción, cuadro de instrumentos, volante y limpiaparabrisas. Con calidad Media y Alta puedes ver el tráfico en el retrovisor central. Prueba **F6** para conducir con lluvia, **V** para mirar atrás y **Z / X / I** para indicar un giro o encender las luces de emergencia.
+
+![Álex y el Furia GT junto a la fuente de la plaza](docs/capturas/furia.png)
+
+[Ver la cabina del deportivo](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/cabina.png) · [Con lluvia](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/lluvia.png) · [Paseo por la calle Madrid](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/peatones.png)
+
+**Sal a pasear.** Baja con **F** y pulsa **B** para cambiar entre paseo y trote. Fíjate en las mochilas y las chaquetas de los peatones, en el apoyo de los pies y en cómo se detienen los coches cuando alguien cruza por las franjas. Con **J → A pie de calle** puedes visitar nueve paradas del Centro con Radio 13.
+
 ## Dentro del juego
-**Nuevo en la versión 0.3.0** · Pulsa **J** y elige **A pie de calle** para recorrer nueve paradas del Centro con Radio 13. Abre el mapa con **M**, pulsa **B**, busca «Calle Madrid» o «Perales del Río» y marca tu ruta con **Intro**. **O** alterna entre el callejero y la fotografía aérea del IGN. Usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md), **F** para viajar, **P** para encuadrar y **Espacio** para guardar.
+
+El buscador tiene 1.291 entradas. **O** alterna entre el callejero y la fotografía aérea del IGN. En el mapa, usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md). Prueba el Cerro de los Ángeles, el avión de Perales o la catedral. Con **V** puedes mirar alrededor antes de ir. Viaja con **F**, abre **P** para encuadrar y pulsa **Espacio** para guardar la foto.
 
 ![Conducción bajo los toldos de la calle Madrid](docs/capturas/calle-madrid.png)
 
@@ -58,13 +73,16 @@ La ciudad es una interpretación estilizada de Getafe. Las calles y manzanas se 
 | --- | --- |
 | **W A S D** o flechas · ratón | Desplazarse, conducir y orientar la cámara |
 | **F** | Subir a un vehículo cercano o bajar con poca velocidad |
+| **B** a pie | Alternar entre paseo y trote |
 | **Mayús** · **Espacio** · **Ctrl** | Correr, saltar y agacharse a pie. Turbo y freno de mano en carretera |
 | **X** · clic derecho · clic izquierdo | Golpe corto, apuntar y lanzar pintura a pie |
 | **Espacio / Q** · **Ctrl / E** | Subir y bajar al pilotar. En avioneta acelera antes de levantar el vuelo |
 | **C** · **V** · rueda | Cámara, vista trasera y zoom |
 | **R** · **H** · **L** | Radio, claxon o sirena, luces |
+| **Z** · **X** · **I** al volante | Intermitente izquierdo, derecho y luces de emergencia |
 | **M** · clic · **F** · **Supr** | Abrir mapa, fijar GPS, viajar a pie y quitar la ruta personal |
 | **B** · **O** · **Inicio** · **Fin** en el mapa | Buscar, cambiar de capa, centrar y mostrar el término completo |
+| **V** en el mapa | Vista 3D del punto marcado o de la postal, con **W / S** para moverse |
 | **Tab** · **J** · **G** · **E** | Teléfono, encargos, garaje e interacción con taller o estación |
 | **N** · **F6** · **P** | Avanzar cuatro horas, cambiar el tiempo y abrir el modo foto |
 | **Retroceso** · **F5** · **Esc** | Recuperar posición, guardar y pausar |
@@ -87,7 +105,7 @@ El segundo comando hace la importación, ejecuta las pruebas, exporta un ejecuta
 
 La lógica está en `game/`. Consulta las [fuentes y las instrucciones de reconstrucción](docs/GETAFE.md#datos-y-reconstrucción). Los generadores opcionales `tools/city.py`, `tools/fleet.py` y `tools/people.py` reconstruyen los modelos de `world/` con Python. `tools/sound.py` requiere además NumPy, SciPy y FFmpeg para volver a sintetizar la música y los efectos.
 
-Las pruebas de `tests/` validan el mapa, el movimiento, los vehículos, el guardado y las misiones. El primer capítulo se ejecuta con acelerador y dirección simulados. Hay una prueba de subida al Cerro y paseo por la explanada. Las pruebas de objetivos posteriores usan llegadas controladas. Las capturas se obtienen del motor mediante `godot --script res://tests/screenshots.gd -- ruta_de_salida`.
+Las pruebas de `tests/` validan el plano, la cámara, la marcha a pie, los cruces, las cabinas, el guardado y las misiones. El primer capítulo se ejecuta con acelerador y dirección simulados. Hay una prueba de subida al Cerro y paseo por la explanada. Las pruebas de objetivos posteriores usan llegadas controladas. Las capturas se obtienen del motor mediante `godot --script res://tests/screenshots.gd -- ruta_de_salida`.
 
 ## Créditos
 

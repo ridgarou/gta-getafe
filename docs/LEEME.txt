@@ -1,5 +1,5 @@
 GETAFE · KILÓMETRO 13
-Versión 0.3.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
+Versión 0.4.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
 
 ARRANQUE
 Extrae el ZIP completo y abre GetafeK13.exe. No hay instalador. Usa Intro
@@ -16,6 +16,7 @@ capítulo. Puedes aplazar un encargo desde esa misma pantalla.
 Para empezar el paseo de Radio 13, pulsa J, baja hasta A pie de calle y
 pulsa Intro. Son nueve paradas sin reloj. La primera está en Getafe Central.
 Baja del coche para registrar cada parada y sigue el GPS hasta las Eras.
+Pulsa B a pie para pasear o volver al trote. Mayús permite correr.
 
 Para explorar libremente, abre el mapa con M. Pulsa Tab para ver las
 capas, usa la rueda para acercar, arrastra para mover y haz clic para
@@ -28,8 +29,19 @@ BUSCAR EN EL MAPA
 Abre M y pulsa B. Escribe una calle, barrio o lugar, por ejemplo Perales
 del Rio o calle Madrid. Elige con las flechas y pulsa Intro para marcar
 el GPS. Esc cancela la búsqueda. Inicio te centra y Fin encuadra el término
-municipal. El buscador localiza calles, no números de portal. Con el zoom
-cercano verás flechas de sentido único y las manzanas del callejero.
+municipal. El buscador encuentra calles, parques y plazas. Con O elige
+el callejero y acerca la rueda para ver las manzanas, los sentidos únicos,
+los pasos de peatones y los senderos. Los carriles bici se ven en turquesa.
+
+MIRAR UNA CALLE SIN VIAJAR
+Pulsa M, busca Calle Madrid con B y pulsa Intro. Con V o Vista 3D puedes
+mirar la calle del juego con el ratón, usar la rueda para acercar la imagen
+y avanzar o retroceder con W y S. Gira hacia otro tramo para tomarlo.
+Pulsa Intro para fijar la ruta hasta el lugar que estás viendo, F para
+viajar a pie o Esc para volver al mapa sin cambiar tu ubicación.
+También funciona con un punto que marques y con las postales de Lugares.
+La vista usa el escenario del juego con luz de día y sin tráfico. Las
+restricciones de viaje de la partida siguen vigentes.
 
 40 LUGARES Y POSTALES
 Pulsa M y luego Tab para ver los lugares. Con las flechas elige una
@@ -51,8 +63,18 @@ un vehículo propio, comprar otro o marcar una aeronave o una lancha.
 Encuentra un taller en M y pulsa E junto a él para pintar, reparar o
 mejorar el motor. Retroceso devuelve un vehículo atascado a la ruta.
 
+CABINA
+En el deportivo pulsa C dos veces desde la cámara inicial. En trece
+vehículos puedes ver el volante, el salpicadero, la velocidad y la marcha.
+Con calidad Media y Alta el espejo central muestra la vista trasera.
+Pulsa V para mirar atrás a pantalla completa. Con F6 elige Lluvia para
+activar los limpiaparabrisas. Pulsa Z o X para señalar el giro e I para
+las luces de emergencia. Repite la tecla para cancelar.
+
+CONTROLES
   W A S D o flechas    Mover, acelerar, frenar, dar marcha atrás y girar
   Ratón y rueda        Cámara y zoom
+  B                    Pasear a pie o buscar un lugar con el mapa abierto
   Mayús                Correr a pie o gastar turbo al acelerar
   Espacio              Saltar a pie o derrapar al volante
   Ctrl                 Agacharse
@@ -60,6 +82,7 @@ mejorar el motor. Retroceso devuelve un vehículo atascado a la ruta.
   Clic der. / izq.     Apuntar y lanzar pintura a pie
   C / V                Cambiar cámara y mirar atrás
   H / L / R            Claxon o sirena, luces y emisora
+  Z / X / I            Intermitente izquierdo, derecho y emergencia
   Tab / J / G          Teléfono, encargos y garaje
   N / F6               Avanzar el reloj y cambiar el tiempo
   P                    Modo foto. Espacio guarda y H oculta las ayudas
@@ -79,8 +102,9 @@ saltar, derrapar o ascender. B para interactuar o descender. Y para
 subir y bajar. Gatillos para acelerar y frenar, LB para correr o turbo,
 RB para cambiar de emisora o lanzar pintura a pie, X para el golpe
 corto y cruceta arriba para el teléfono. Menú pausa y Vista abre el mapa.
-Usa la cruceta para elegir, A para aceptar y B para volver. Algunas
-acciones y la selección libre del mapa requieren teclado o ratón.
+Usa la cruceta para elegir, A para aceptar y B para volver. En el mapa,
+X abre la vista 3D. Mira con la palanca derecha, avanza con la cruceta
+y usa Y para viajar. Algunas acciones requieren teclado o ratón.
 
 PARTIDAS Y FOTOS
 Pulsa Windows + R y escribe %APPDATA%\GetafeK13 para abrir la carpeta.

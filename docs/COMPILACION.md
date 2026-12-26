@@ -8,9 +8,9 @@ Abre [Actions → Getafe para Windows](https://github.com/ridgarou/gta-getafe/ac
 
 | Opción | Uso |
 | --- | --- |
-| `rebuild_city` | Desmarcada usa las mallas versionadas. Márcala para regenerar el escenario desde `tools/data` y validar los generadores antes de exportar. Los cambios permanecen en la máquina de pruebas. |
-| `screenshots` | Marcada por defecto. Renderiza siete escenas de la ciudad y cinco vistas del juego y del mapa con Mesa y una pantalla virtual. |
-| `publish_version` | Déjala vacía en una prueba normal. Escribir la versión numérica exacta, por ejemplo `0.3.0`, desde `main` publica el ZIP y el manifiesto en GitHub Releases tras superar ambas pruebas. |
+| `rebuild_city` | Desmarcada usa las mallas versionadas. Márcala para regenerar el escenario, los detalles del callejero, la flota y los personajes desde los datos versionados. Los cambios permanecen en la máquina de pruebas. |
+| `screenshots` | Marcada por defecto. Renderiza ocho escenas de la ciudad y dieciséis vistas del juego, del mapa y de las cabinas con Mesa y una pantalla virtual. Las publicaciones siempre incluyen esta prueba. |
+| `publish_version` | Déjala vacía en una prueba normal. Escribir la versión numérica exacta, por ejemplo `0.4.0`, desde `main` publica el ZIP y el manifiesto en GitHub Releases tras superar ambas pruebas. |
 
 Con GitHub CLI y acceso para ejecutar el flujo, desde la raíz del proyecto puedes usar estos comandos.
 
@@ -28,7 +28,9 @@ Sustituye `ID` por el número de la ejecución que corresponde al commit. La pri
 
 1. **Pruebas y compilación x64** usa Ubuntu, Python 3.12 y Godot Standard 4.7.2. [godot_ci.py](../tools/godot_ci.py) verifica las sumas SHA-256 de los archivos oficiales y vuelve a comprobar cada binario recuperado de la caché. Del paquete de plantillas solo conserva las cuatro de Windows x64. La caché evita descargar de nuevo el editor y las plantillas en cada ejecución.
 2. [atlas.py](../tests/atlas.py) contrasta las carreteras con el plano y comprueba la ortofoto y las postales. [build.py](../tools/build.py) importa recursos, ejecuta las pruebas del motor, exporta con el perfil **Windows Desktop**, comprueba el encabezado PE x64 y los datos integrados, valida cada archivo del ZIP, comprueba los CRC y calcula la suma de descarga.
-3. **Arranque del ZIP en Windows** descarga exactamente ese paquete en Windows Server 2025. [smoke.py](../tools/smoke.py) comprueba el SHA-256 y extrae el ejecutable en un directorio temporal con espacios. Lo arranca sin ventana ni audio y activa `--verificar`. El propio juego comprueba el arranque, la entrada al deportivo y la búsqueda en el mapa. El proceso debe imprimir `K13 VERIFY OK`. Esta prueba cubre la ejecución nativa de Windows, pero no la aceleración gráfica, el sonido ni los periféricos de un PC con Windows 11.
+3. **Arranque del ZIP en Windows** descarga exactamente ese paquete en Windows Server 2025. [smoke.py](../tools/smoke.py) comprueba el SHA-256 y extrae el ejecutable en un directorio temporal con espacios. Lo arranca sin ventana ni audio y activa `--verificar`. El propio juego comprueba el arranque, la entrada al deportivo, el acelerador, los intermitentes, los instrumentos, la búsqueda de Perales y el regreso desde la vista 3D. El proceso debe imprimir `K13 VERIFY OK`. Esta prueba cubre la ejecución nativa de Windows, pero no la aceleración gráfica, el sonido ni los periféricos de un PC con Windows 11.
+
+4. **Publicar el ZIP verificado** solo se ejecuta en `main` cuando se indica la versión. Una segunda etapa descarga el ZIP y el manifiesto desde sus URL públicas sin token. Comprueba los CRC, la suma SHA-256 y la igualdad byte a byte con los archivos del trabajo de compilación. Si este último paso falla, revisa la descarga existente antes de intentar otra publicación.
 
 ## Compilación local
 
@@ -62,6 +64,11 @@ Una vez generado `dist/`, prueba el ZIP con `python tools/smoke.py dist` en Wind
 | [cerro.gd](../tests/cerro.gd) | Acceso al Cerro y recorrido por la explanada |
 | [guide.gd](../tests/guide.gd) | Aterrizaje a pie, cámara y modo foto en cada postal, capas del mapa y restricciones de viaje |
 | [navigation.gd](../tests/navigation.gd) | Búsqueda, teclado, zoom, proyección inversa, sentidos únicos, rotondas, semáforos y coches aparcados |
+| [panorama.gd](../tests/panorama.gd) | Ubicación de las cámaras en todas las entradas del buscador, avance por las calles, 40 postales y regreso a cabina sin alterar la partida |
+| [driver.gd](../tests/driver.gd) | Veinte modelos, trece cabinas, indicadores de giro y marcha, lluvia, vista trasera, matrículas, cambios de cámara y detalle por distancia |
+| [motion.gd](../tests/motion.gd) | Articulación de los pies, apoyo y deslizamiento en suelo plano a varias velocidades, ropa y cambio de malla |
+| [crossings.gd](../tests/crossings.gd) | Recorrido sobre las franjas, tiempos de los semáforos, cesión del paso y reanudación del tráfico |
+| [frames.py](../tests/frames.py) | Imágenes de resolución uniforme, contraste, capturas vacías y fotogramas duplicados |
 | [gameplay.gd](../tests/gameplay.gd) | Primer capítulo con acelerador y dirección simulados, otras misiones con llegadas controladas, vehículos y progreso |
 | [save.gd](../tests/save.gd) | Guardado, carga y recuperación de partida |
 
@@ -70,13 +77,28 @@ Los registros quedan en `build/*.log`. Para repetir solo una prueba ejecuta `god
 ```sh
 godot --audio-driver Dummy --resolution 1152x648 --script res://tests/locations.gd -- /tmp/k13-ciudad madrid torre c212 cerro pergola
 godot --audio-driver Dummy --resolution 1440x810 --script res://tests/screenshots.gd -- /tmp/k13-menu inicio centro plano buscar paseo
+godot --audio-driver Dummy --resolution 1440x810 --script res://tests/screenshots.gd -- /tmp/k13-menu calle3d pasos cerro3d cabina lluvia nocturna puesto_bus puesto_suv
+python tests/frames.py /tmp/k13-menu
 godot --audio-driver Dummy --resolution 1152x648 --script res://tests/postcards.gd -- /tmp/k13-postales --sheet
 ```
 
 Cambia las rutas de salida por directorios locales. La última orden también actualiza `assets/postales.jpg`, la hoja que usa el plano. Revisa las fotos y vuelve a importar antes de exportar. Más información en [el mapa y sus fuentes](GETAFE.md#datos-y-reconstrucción) y [el estado del proyecto](ESTADO.md).
 
+### Cambios de geometría
+
+Tras instalar `tools/requirements-map.txt` puedes ejecutar los generadores por separado. Los cuatro leen datos del propio repositorio.
+
+| Comando | Resultado |
+| --- | --- |
+| `python tools/fleet.py` | Carrocerías, ruedas y cabinas en `world/fleet.k13` con sus datos de montaje en `world/fleet.json` |
+| `python tools/people.py` | Mallas articuladas y su versión de menor detalle en `world/people.k13` |
+| `python tools/map_details.py` | Parques, caminos, ferrocarril y pasos en `world/detail.json` a partir del extracto y de `world/city.json` |
+| `python tools/city.py` | Geometría estática, red, atlas y detalles del callejero |
+
+Antes de publicar, importa los archivos y revisa las pruebas con las mallas versionadas. Si se usa la regeneración de Actions, las mallas resultantes solo viven en ese trabajo.
+
 ## Publicación
 
-Desde la página de Actions deja marcada la verificación visual y rellena `publish_version` solo al publicar. El tercer trabajo comprueba el número de versión y el SHA-256, comprueba que las notas mencionan el archivo y conserva cualquier publicación existente sin sobrescribirla. GitHub crea la etiqueta para el commit que pasó las pruebas y adjunta el mismo ZIP examinado por el servidor Windows. La descarga de este paquete no depende de la caducidad de los artefactos de Actions.
+Desde la página de Actions deja marcada la verificación visual y rellena `publish_version` solo al publicar. El tercer trabajo comprueba el número de versión y el SHA-256, comprueba que las notas mencionan el archivo y conserva cualquier publicación existente sin sobrescribirla. GitHub crea la etiqueta para el commit que pasó las pruebas y adjunta el mismo ZIP examinado por el servidor Windows. La publicación incluye también tres capturas de esa ejecución, con la cabina de día, la lluvia y los peatones de la calle Madrid. La descarga de este paquete no depende de la caducidad de los artefactos de Actions.
 
 Las versiones siguen el número de `project.godot` y los campos de versión de `export_presets.cfg`. Revisa la guía incluida en el ZIP, registra las fuentes y actualiza las [notas de la versión](RELEASE.md). Comprueba el ZIP con `smoke.py`, conserva su suma y publica esos mismos bytes. La rama [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64) conserva las descargas anteriores. El código y la etiqueta de versión pertenecen a la rama principal. Verifica la descarga pública desde una sesión sin credenciales antes de anunciarla.

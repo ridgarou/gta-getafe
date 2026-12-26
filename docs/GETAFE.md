@@ -114,11 +114,28 @@ Pulsa **J** y elige **A pie de calle**, justo debajo de Historia. El paseo sin l
 
 El [cuaderno de referencias](REFERENCIAS.md) recoge los enlaces municipales, las fotos usadas para situar los monumentos y las decisiones que siguen siendo aproximadas. El generador de edificios utiliza perfiles simplificados de alturas, épocas y retranqueos. En esta edición 4.884 volúmenes del juego usan ajustes de plantas, 346 tienen retranqueos y 338 fachadas incluyen bajos comerciales detallados. Hay 3.103 frentes de adosados y 3.748 módulos de miradores. Son recuentos del modelo de juego, no un censo de viviendas.
 
-Se han alineado 2.007 pasos de peatones y 159 accesos con semáforos. El tráfico frena en las fases correspondientes. Los coches aparcados en las calles se eligen entre 5.246 posiciones candidatas y se cargan por proximidad. La densidad cambia con el ajuste de tráfico.
+Se han alineado 2.007 pasos de peatones y 159 accesos con semáforos. Los peatones pueden cruzar en los 1.460 pasos que permiten un itinerario despejado entre las aceras. De ellos, 88 se sincronizan con el reloj de los semáforos. El tráfico comprueba la distancia de frenado y reanuda la marcha al quedar libre el cruce. Los coches aparcados en las calles se eligen entre 5.246 posiciones candidatas y se cargan por proximidad. La densidad cambia con el ajuste de tráfico.
+
+## Vista 3D desde el mapa
+
+Marca una calle con el ratón o con **M → B → Intro** y pulsa **V**. También puedes abrir una de las 40 postales con **M → Tab → V**. La cámara carga los mismos sectores que se recorren durante la partida. Puedes mirar con el ratón, acercar la imagen con la rueda y avanzar o retroceder por la red de calles con **W / S**. Gira hacia otro tramo para tomarlo.
+
+- **Esc** devuelve al plano con el mismo zoom y la selección anterior.
+- **Intro** marca en el GPS el lugar que estás viendo.
+- **F** viaja a pie si la partida lo permite. Los encuadres elevados tienen un punto de llegada accesible.
+
+La vista 3D funciona sin conexión. Para que las calles se vean bien se utiliza luz diurna y se ocultan el tráfico y Álex. Al cerrar se recuperan la hora, el clima y la cámara de la partida. Los edificios y los comercios son interpretaciones del entorno.
+
+| | |
+| --- | --- |
+| ![Monumento del Cerro desde la vista 3D del mapa](capturas/cerro3d.png) | ![Glorieta del avión de Perales en el mapa](capturas/perales3d.png) |
+| **Cerro de los Ángeles** · Explanada | **Perales del Río** · Avión C-212 |
+| ![Calle Madrid desde el mapa](capturas/calle3d.png) | ![Cruce de las avenidas de España y de los Ángeles](capturas/pasos.png) |
+| **Centro** · Toldo y escaparates | **Juan de la Cierva** · Pasos de peatones y carril bici |
 
 ## El plano y las postales
 
-**M** abre el mapa sobre una fotografía aérea. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
+**M** abre el mapa sobre una fotografía aérea. El buscador local reúne 1.291 nombres sin duplicados. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
 
 Abre **M** y pulsa **B** o haz clic en la caja de búsqueda. Prueba «Calle Madrid», «Sector 3», «Perales del Rio» o «Cerro de los Angeles». Con **Intro** marcas una ruta hacia el resultado. **Inicio** vuelve a centrar el plano y **Fin** encuadra el municipio. Al acercarte verás manzanas y flechas de sentido único. La zona central dispone de una capa aérea adicional de 4096 × 4096 píxeles para 1.280 × 1.280 metros.
 
@@ -132,6 +149,12 @@ Pulsa **Tab** en el mapa para ver la lista de 40 lugares. Elige una miniatura co
 | **Calle Ramón y Cajal** | **Hospitalillo de San José** |
 
 Los relieves de la fachada del teatro, el patio porticado, el edificio circular de la biblioteca y la entrada del conservatorio están hechos en 3D. Referencias visuales adicionales disponibles en [Getafe](https://es.wikipedia.org/wiki/Getafe), [Hospitalillo de San José](https://es.wikipedia.org/wiki/Hospitalillo_de_San_Jos%C3%A9), [Conservatorio Profesional de Música](https://www.comunidad.madrid/centros/conservatorio-profesional-musica-getafe) y [Hospital Universitario](https://www.comunidad.madrid/hospital/getafe/). El aspecto de los edificios comunes sigue siendo aproximado.
+
+### Detalles del callejero
+
+La capa [detail.json](../world/detail.json) se construye con [map_details.py](../tools/map_details.py). Contiene 239 recintos de parque, 681 zonas ajardinadas, 242 pistas deportivas, 3.123 tramos de caminos peatonales, 134 de carril bici y 88 ferroviarios. Las franjas de los pasos se orientan según el grafo de circulación y el punto amarillo indica un semáforo. Son recuentos de formas y tramos del extracto de OpenStreetMap. Las vías férreas y los caminos del fondo sirven de referencia. El GPS usa el grafo jugable.
+
+Con las dependencias del mapa, ejecuta `python tools/map_details.py` para regenerar solo esta capa. El generador principal la recalcula después del callejero. Revisa las [condiciones de los datos](licencias/FUENTES.txt) al redistribuirlos.
 
 ### Reconstrucción opcional del plano
 

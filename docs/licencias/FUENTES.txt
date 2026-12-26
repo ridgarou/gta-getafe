@@ -14,6 +14,7 @@ ODbL 1.0. El archivo ODbL-1.0.txt contiene sus condiciones.
 https://github.com/ridgarou/gta-getafe/tree/main/tools/data
 https://github.com/ridgarou/gta-getafe/blob/main/docs/GETAFE.md
 https://github.com/ridgarou/gta-getafe/blob/main/world/city.json
+https://github.com/ridgarou/gta-getafe/blob/main/world/detail.json
 La licencia de estos datos se refiere a la base de datos geográfica y a sus
 derivaciones. Los recursos de terceros conservan sus licencias respectivas.
 

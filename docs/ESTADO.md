@@ -2,7 +2,7 @@
 
 ## Qué hay en la rama principal
 
-La línea 0.3 mejora la escala de la ciudad y la orientación a pie y en coche. La aventura de Radio 13 tiene 11 capítulos, 10 actividades, 32 zonas, 32 casetes, 20 tipos de vehículo y 40 postales. El juego incluye el Cerro de los Ángeles, Perales del Río, los polígonos y una recreación ficticia del aeroclub. El recorrido **J → A pie de calle** enlaza nueve lugares desde Getafe Central hasta la plaza de las Eras. **M → B** busca calles, barrios y lugares. El mapa y el juego funcionan sin conexión.
+La versión 0.4 añade Vista 3D al mapa, trece puestos de conducción y pasos de peatones interactivos. La aventura de Radio 13 tiene 11 capítulos, 10 actividades, 32 zonas, 32 casetes, 20 tipos de vehículo y 40 postales. El juego incluye el Cerro de los Ángeles, Perales del Río, los polígonos y una recreación ficticia del aeroclub. El recorrido **J → A pie de calle** enlaza nueve lugares desde Getafe Central hasta la plaza de las Eras. **M → B** busca entre 1.291 entradas de calles y lugares. **V** en el mapa permite recorrer el escenario sin viajar. Tanto el plano como la vista a pie de calle funcionan sin conexión.
 
 [Última descarga publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [Pruebas de Windows](https://github.com/ridgarou/gta-getafe/actions/workflows/windows.yml) · [Repetir una compilación](COMPILACION.md) · [Referencias visuales](REFERENCIAS.md)
 
@@ -12,7 +12,9 @@ La línea 0.3 mejora la escala de la ciudad y la orientación a pie y en coche. 
 | --- | --- | --- |
 | Arranque, controles, pausa, partida y foto | `game/game.gd`, `game/interface.gd`, `game/hud.gd` | `save.gd`, `screenshots.gd`, `tools/smoke.py` |
 | Red, mapa, buscador y GPS | `game/navigation.gd`, `game/chart.gd`, `game/cartography.gd`, `game/map_search.gd`, `tools/streets.py` | `navigation.gd` y `atlas.py` |
-| Actividades, personajes y tráfico | `game/missions.gd`, `game/actor.gd`, `game/traffic.gd`, `tools/people.py` | `gameplay.gd` y `navigation.gd` |
+| Vista 3D y detalle del plano | `game/street_view.gd`, `tools/map_details.py`, `world/detail.json` | `panorama.gd`, `navigation.gd` y `atlas.py` |
+| Actividades, personajes y tráfico | `game/missions.gd`, `game/actor.gd`, `game/traffic.gd`, `game/crosswalks.gd`, `tools/people.py` | `gameplay.gd`, `motion.gd` y `crossings.gd` |
+| Cabinas y cámaras | `game/cockpit.gd`, `game/camera_rig.gd`, `tools/cockpit.py`, `world/instruments.gdshader`, `world/windscreen.gdshader`, `world/rearview.gdshader` | `driver.gd` y `screenshots.gd` |
 | Coches, aeronaves y lancha | `game/fleet.gd`, `game/vehicle.gd`, `tools/fleet.py`, `tools/bodywork.py`, `world/vehicle.gdshader` | `world_check.gd` y `gameplay.gd` |
 | Edificios y fachadas | `tools/skyline.py`, `tools/architecture.py`, `tools/fronts.py`, `tools/residential.py` | `world_check.gd`, `locations.gd` |
 | Lugares, calles y plazas | `tools/paseo.py`, `tools/plazas.py`, `tools/chapitel.py`, `tools/barrios.py`, `tools/crossings.py`, `tools/parking.py` | `locations.gd`, `cerro.gd` |
@@ -20,6 +22,14 @@ La línea 0.3 mejora la escala de la ciudad y la orientación a pie y en coche. 
 | Destinos y fichas del mapa | `game/guide.gd`, `tests/postcards.gd` y `assets/postales.jpg` | `guide.gd`, `atlas.py` |
 
 Las pruebas se encuentran en [tests](../tests/). Las mallas se generan fuera de Godot. El archivo `city.k13` almacena sectores, `props.k13` contiene modelos compartidos y `placements.k13` indica sus transformaciones. `fleet.k13` y `people.k13` contienen modelos móviles. `K13Z` utiliza Zstandard. El cargador de mallas mantiene compatibilidad con el formato anterior `K13M`. Mantén sincronizados los identificadores de materiales entre los generadores y los sombreadores.
+
+## Decisiones de la 0.4
+
+- **Cámaras.** `street_view` guarda la transformación y el objetivo al entrar desde el mapa. La partida se mantiene pausada. Oculta a Álex y al tráfico, carga los sectores del punto elegido y usa iluminación diurna. Al cerrar restaura escena, hora, clima y mapa. Solo **F** llama a `travel`, que aplica las restricciones de la partida. Un encuadre elevado conserva un punto de llegada a ras de suelo.
+- **Cabina.** La clave `seat` de `fleet.json` identifica los 13 vehículos compatibles. La cámara usa una única cabina reutilizable. Las piezas 44 a 47 corresponden al salpicadero, volante, aguja y mano. La 48 es una rueda distante. Los desplazamientos de índice 300, 400 y 500 seleccionan el capó, marco y carrocería distante. El retrovisor usa un visor de 424 × 106, apagado en calidad Ligera. El cambio de cámara, la foto y la salida restauran el modelo exterior.
+- **Personas.** Los identificadores 0 a 3 corresponden al vestuario de Álex, 4 a 14 a peatones y 15 a la patrulla. Cada centena indica una parte articulada y el desplazamiento 50 selecciona una versión ligera para la distancia. La marcha usa cinemática inversa de dos segmentos por pierna. La prueba mide las plantas de los pies a velocidad constante en suelo plano.
+- **Cruces.** El sistema aprovecha los centros que pinta `tools/crossings.py`. Elige itinerarios con acceso a ambas aceras y comprueba la distancia de frenado antes de cruzar. Usa el reloj de semáforos del juego. `tests/crossings.gd` simula un coche y un peatón en la avenida de España.
+- **Guardado.** `registration` es opcional para admitir coches guardados antes de la 0.4. No se asignan matrículas reales. Conservar los códigos de los vehículos y el orden numérico de los encargos evita romper partidas.
 
 ## Criterios para revisar la ciudad
 
@@ -34,8 +44,9 @@ Las pruebas se encuentran en [tests](../tests/). Las mallas se generan fuera de 
 
 1. Revisa [el resumen de Actions](https://github.com/ridgarou/gta-getafe/actions/workflows/windows.yml) o las últimas líneas de cada registro en `build/`. Abre los registros completos solo ante un fallo.
 2. En la partida nueva toma el Furia GT con **F**, sigue la ruta hasta el campus y comprueba el GPS. A pie, busca **Perales del Río**, **Calle Madrid** y **Cerro de los Ángeles** y alterna el plano con **O**.
-3. Comprueba la segunda fila de **J**, la visita a la Magdalena, las nuevas postales, el nivel de detalle ligero y la vuelta a la partida.
-4. Si cambia un destino o su entorno, compara los encuadres con [las referencias](REFERENCIAS.md), regenera las postales afectadas y comprueba el ZIP final según [COMPILACION.md](COMPILACION.md).
+3. Desde el Furia GT pulsa **C** dos veces, gira con el intermitente puesto y cambia el tiempo con **F6**. Abre **M → V**, gira con el ratón, avanza con **W** y vuelve con **Esc**. La cámara debe regresar a la cabina tras cerrar el mapa.
+4. Comprueba la segunda fila de **J**, la visita a la Magdalena, las nuevas postales, el nivel de detalle ligero y la vuelta a la partida.
+5. Si cambia un destino o su entorno, compara los encuadres con [las referencias](REFERENCIAS.md), regenera las postales afectadas y comprueba el ZIP final según [COMPILACION.md](COMPILACION.md).
 
 ## Límites que conviene tener presentes
 
