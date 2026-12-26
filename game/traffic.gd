@@ -192,6 +192,7 @@ func clear_arrival(v):
 	var half=v.spec.length*.5
 	var offset=nav.near_street(v.flat()).width+1.2
 	for a in people.duplicate():
+		if absf(a.position.y-v.position.y)>1.65:continue
 		var delta:Vector2=a.flat()-v.flat()
 		var z=delta.dot(f)
 		if z< -half-1. or z>half+13. or absf(delta.dot(side))>v.spec.width*.63+1.:continue
@@ -333,6 +334,31 @@ func _add_ai(focus:Vector2,police:bool,initial:bool):
 	nearby.append(v)
 	return true
 
+# Flat two-way routes in the arcade and on the upper spans of footbridges.
+# A route may be occupied just once, even when the population is refreshed.
+func _promenades(focus:Vector2):
+	var occupied={}
+	for a in people:
+		if a.promenade>=0:occupied[a.promenade]=true
+	var paths=nav.data.get("promenades",[])
+	for i in paths.size():
+		if occupied.has(i):continue
+		var row=paths[i]
+		var a=Vector2(row[0],row[1])
+		var b=Vector2(row[2],row[3])
+		if focus.distance_squared_to(a.lerp(b,.5))>88.*88.:continue
+		var start=a.lerp(b,.18+.64*fposmod(.183+.618*i,1.))
+		if start.distance_squared_to(focus)<2.:start=a.lerp(b,.86)
+		var walker=_make_ped(start)
+		walker.promenade=i
+		walker.position.y=row[4]
+		walker.sidewalk=[a.move_toward(b,2.),b.move_toward(a,2.)]
+		walker.path_i=1
+		walker.goal=walker.sidewalk[1]
+		var dir=start.direction_to(b)
+		walker.rotation.y=atan2(-dir.x,-dir.y)
+		walker.pose(.016,1.14)
+
 func refresh(p:Vector2,initial:=false):
 	if p.distance_to(previous_area)>53.:_localize(p)
 	for v in moving.duplicate():
@@ -358,6 +384,7 @@ func refresh(p:Vector2,initial:=false):
 	for i in (121 if initial else 23):
 		if moving.size()-cops.size()>=target_cars:break
 		_add_ai(p,false,initial)
+	_promenades(p)
 	var ped_limit=[15,31,46][density]
 	_crossing_walkers(p,initial,ped_limit)
 	for i in (156 if initial else 22):
@@ -399,7 +426,7 @@ func _pedestrians(game,p:Vector2,dt:float):
 		var speed=Crosswalks.WALK_SPEED
 		a.wait=maxf(0.,a.wait-dt)
 		a.flee=maxf(0.,a.flee-dt)
-		if body and range_sq<62. and absf(body.speed)>4. and body.height<1.6:
+		if body and range_sq<62. and absf(body.speed)>4. and body.height<1.6 and absf(body.position.y-a.position.y)<1.76:
 			var contact_distance=distance_to_hull(q,body)
 			if contact_distance<body.planar_radius+.36 and a.stagger<.05:
 				a.stagger=1.35
@@ -439,7 +466,8 @@ func _pedestrians(game,p:Vector2,dt:float):
 		a.set_xz(dest)
 		if dir!=Vector2.ZERO:
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(-dir.x,-dir.y),minf(dt*7.7,1.))
-			if range_sq<4800 or nav.ground_area.has_point(dest):a.position.y=nav.ground(dest)
+			if a.promenade>=0:a.position.y=nav.walking_ground(dest,a.position.y)
+			elif range_sq<4800 or nav.ground_area.has_point(dest):a.position.y=nav.ground(dest)
 		if range_sq<99*99:
 			var glance=0.
 			if range_sq<9.*9. and a.flee<=0. and a.stagger<=0.:
@@ -448,7 +476,7 @@ func _pedestrians(game,p:Vector2,dt:float):
 				if absf(angle)<1.9:glance=clampf(angle,-.76,.76)*(1.-smoothstep(4.,9.,sqrt(range_sq)))
 			a.look=move_toward(a.look,glance,dt*2.7)
 			a.pose(dt,minf(speed,q.distance_to(dest)/maxf(dt,.00001)))
-		if body==null and range_sq<.59 and game.height<.3:
+		if body==null and range_sq<.59 and game.height<.3 and absf(a.position.y-game.hero.position.y)<1.46:
 			var out=q.direction_to(p)
 			a.set_xz(nav.resolve(q-out*dt*1.1,.29,a.position.y))
 
@@ -465,6 +493,7 @@ func _patrol_destination(v,p:Vector2,pos:Vector2,dt:float):
 
 func _vehicles(game,p:Vector2,dt:float):
 	min_cop_distance=INF
+	var player_y=game.focus3().y
 	for v in moving:
 		var pos=v.flat()
 		var is_cop=v.role=="patrol"
@@ -474,7 +503,7 @@ func _vehicles(game,p:Vector2,dt:float):
 		var turn_rate=2.48
 		var at_light=false
 		if is_cop:
-			min_cop_distance=minf(min_cop_distance,dist)
+			if absf(player_y-v.position.y)<2.7:min_cop_distance=minf(min_cop_distance,dist)
 			destination=_patrol_destination(v,p,pos,dt)
 			target_speed=minf(42.,18.+level*3.1+dist*.081)
 			if dist<10:target_speed=6.7
@@ -510,7 +539,7 @@ func _vehicles(game,p:Vector2,dt:float):
 			if cap<1.6:at_light=true
 		if absf(turn_speed)>.61:target_speed=minf(target_speed,6.1)
 		if is_cop and dist<3.08:target_speed=0.
-		if !is_cop and dist<14. and game.vehicle==null and game.height<2:
+		if !is_cop and dist<14. and game.vehicle==null and game.height<2 and absf(player_y-v.position.y)<1.8:
 			var relative=p-pos
 			if forward.dot(relative)>0 and absf(forward.cross(relative))<1.76:
 				target_speed=0.
@@ -550,7 +579,7 @@ func _vehicles(game,p:Vector2,dt:float):
 			v.pilot.position=v.position+v.transform.basis.z*.129
 			v.pilot.rotation.y=v.rotation.y
 			v.pilot.pose(dt,absf(v.speed),false,v.code)
-		if not game.vehicle and game.height<1.3 and !is_cop and dist<5.4 and distance_to_hull(p,v)<v.planar_radius+.31 and v.speed>3.9:
+		if not game.vehicle and game.height<1.3 and !is_cop and dist<5.4 and absf(player_y-v.position.y)<1.5 and distance_to_hull(p,v)<v.planar_radius+.31 and v.speed>3.9:
 			v.wait=3.
 			game.hurt(minf(26.,v.speed*1.06),"Tráfico")
 			game.walk_vel+=v.velocity*.78

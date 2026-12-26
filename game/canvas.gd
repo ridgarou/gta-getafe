@@ -144,6 +144,22 @@ func symbol(kind:String,p:Vector2,r:float,c:Color):
 		"pause":
 			for s in [-1,1]:line(p+Vector2(s*.31,-.74)*r,p+Vector2(s*.31,.74)*r,c,r*.36)
 		"star","story":star(p,r,c)
+		"clinic":
+			for v in [Vector2.RIGHT,Vector2.DOWN]:
+				line(p-v*r*.89,p+v*r*.89,c,r*.61)
+		"culture":
+			draw_colored_polygon([p+Vector2(-1.,-.39)*r,p+Vector2(0,-.96)*r,p+Vector2(1.,-.39)*r],c)
+			for i in [-1,0,1]:
+				line(p+Vector2(i*.566,-.26)*r,p+Vector2(i*.566,.613)*r,c,w)
+			line(p+Vector2(-.93,.79)*r,p+Vector2(.93,.79)*r,c,w)
+		"retail":
+			round_box(p.x-.8*r,p.y-.33*r,1.6*r,1.17*r,c,.14*r)
+			draw_arc(p+Vector2.UP*r*.32,r*.44,PI,TAU,13,c,w,true)
+		"bridge":
+			draw_arc(p+Vector2.DOWN*r*.46,r*.839,PI,TAU,18,c,w,true)
+			line(p+Vector2(-.98,.42)*r,p+Vector2(.98,.42)*r,c,w)
+			for i in [-1,1]:
+				line(p+Vector2(i*.48,-.17)*r,p+Vector2(i*.48,.6)*r,c,w*.74)
 		"flag":
 			line(p+Vector2(-.6,.86)*r,p+Vector2(-.6,-.87)*r,c,w)
 			for i in 3:

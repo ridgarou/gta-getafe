@@ -15,6 +15,7 @@ var fov:=57.
 var snapshot:={}
 var detail_origin:=Vector3.INF
 var moving:=0.
+var tour=preload("res://game/site_tour.gd").new()
 var preview_hour:=11.12
 
 func _road(game,p:Vector2):
@@ -61,6 +62,7 @@ func start(game,mark:Vector2,name_text:String):
 		name_text=frame[0]
 	title=name_text if !name_text.is_empty() else game.nav.near_street(location).name
 	district=game.nav.area(location)[1]
+	tour.setup(game,view,location)
 	goal=origin
 	moving=0.
 	detail_origin=Vector3.INF
@@ -96,7 +98,29 @@ func aim(delta:Vector2,sensitivity:float):
 func change_zoom(amount:float):
 	fov=clampf(fov*pow(1.115,amount),21.,83.)
 
+func _tour_step(game,side:float)->bool:
+	var first=tour.cursor<0
+	if !tour.step(side):return false
+	var feet:Vector3=tour.points[tour.cursor]
+	location=Vector2(feet.x,feet.z)
+	goal=feet+Vector3.UP*EYE
+	# An exterior postcard can be far from the ramp. Join directly on the
+	# first step. Finish a corner before turning into the next span.
+	if first:
+		origin=goal
+		moving=0.
+	else:
+		origin=tour.points[tour.cursor-int(signf(side))]+Vector3.UP*EYE
+		moving=.36
+	var facing:Vector3=tour.forward()
+	yaw=atan2(-facing.x,-facing.z)
+	pitch=clampf(atan2(facing.y,Vector2(facing.x,facing.z).length())-.074,-.46,.34)
+	fov=64.
+	district=game.nav.area(location)[1]
+	return true
+
 func step(game,side:float)->bool:
+	if !tour.points.is_empty():return _tour_step(game,side)
 	var nav=game.nav
 	var dir=Vector2(-sin(yaw),-cos(yaw))*side
 	var wanted=location+dir*DISTANCE
@@ -161,10 +185,13 @@ func handle(game,event,key:int):
 	match key:
 		KEY_ESCAPE,KEY_M,KEY_V:stop(game)
 		KEY_W,KEY_UP,KEY_S,KEY_DOWN:
-			if !step(game,1. if key in [KEY_W,KEY_UP] else -1.):game.notify_user("Gira hacia la calle para seguir")
+			var direction=1. if key in [KEY_W,KEY_UP] else -1.
+			if !step(game,direction):
+				if tour.points.is_empty():game.notify_user("Gira hacia la calle para seguir")
+				else:game.notify_user("Fin del recorrido" if direction>0 else "Inicio del recorrido")
 		KEY_F:
 			stop(game)
-			game.travel(location,title)
+			game.travel(location,title,tour.points[tour.cursor].y if tour.cursor>=0 else -INF)
 		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
 			stop(game)
 			game.ui.map_filter=game.ui.Chart.ZONES

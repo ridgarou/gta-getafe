@@ -2,20 +2,34 @@
 
 **Una aventura de mundo abierto para Windows 11 de 64 bits.** Eres Álex y te quedan once encargos para sacar adelante el concierto de Radio 13. El primer recado empieza en la plaza del Ayuntamiento, junto a un deportivo naranja. Puedes seguir la historia o dejar el coche y salir a explorar.
 
-[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/GetafeK13-0.4.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
+[**Descargar el ZIP de Windows 11 x64**](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/GetafeK13-0.5.0-Windows-x64.zip) · [Versión publicada](https://github.com/ridgarou/gta-getafe/releases/latest) · [SHA-256](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/SHA256SUMS.txt) · [Guía rápida](docs/LEEME.txt) · [Mapa y zonas](docs/GETAFE.md) · [Compilar y probar](#desarrollo)
 
 ![Menú del juego en la plaza del Ayuntamiento](docs/capturas/portada.png)
 
 ## Cómo empezar
 
-1. Descarga [el ZIP del juego](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/GetafeK13-0.4.0-Windows-x64.zip) de unos 100 MiB y elige **Extraer todo** en el Explorador de Windows.
+1. Descarga [el ZIP del juego](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/GetafeK13-0.5.0-Windows-x64.zip) y elige **Extraer todo** en el Explorador de Windows.
 2. En la carpeta extraída, abre `GetafeK13.exe`. No hace falta instalar Godot ni iniciar sesión.
 3. Pulsa **Intro** para jugar y **F** para subir al Furia GT. Acelera con **W**, gira a la izquierda con **A** hacia el primer arco y sigue el GPS amarillo hasta la universidad. Frena con **S** al llegar.
 4. Abre los encargos con **J**. Pulsa **Intro** sobre Historia para aceptar el siguiente capítulo o aplazar el que está activo.
 
 El juego es para una persona y funciona sin conexión. Requiere una GPU con soporte de OpenGL 3.3 y controladores al día. En equipos modestos puedes elegir **Ajustes → Calidad gráfica → Ligera**. El ejecutable de esta edición de prueba se distribuye sin firma digital. El ZIP y su suma SHA-256 se publican juntos en [GitHub Releases](https://github.com/ridgarou/gta-getafe/releases). Las ediciones iniciales también se conservan en [windows-x64](https://github.com/ridgarou/gta-getafe/tree/windows-x64).
 
-## Qué probar en la versión 0.4.0
+## Qué probar en la versión 0.5.0
+
+**Entra en El Carmen, en Perales del Río.** Pulsa **J** y elige la tercera fila, **La cinta de Perales**. Abre **M → B**, escribe «El Carmen» y confirma el centro comercial con **Intro**. **V** abre una vista previa. **F** te lleva a pie a la entrada. Cruza el pasillo de baldosas hasta el puesto de información y sigue las señales por las dos plantas. Hay 13 paradas, sin límite de tiempo, y una recompensa de 825 €.
+
+| Entrada desde la calle Groenlandia | Galería de la planta superior |
+| --- | --- |
+| ![Entrada de El Carmen en el juego](docs/capturas/carmen.png) | ![Vista del kiosco y la claraboya de El Carmen](docs/capturas/galeria.png) |
+
+**Prueba el mapa y las pasarelas.** Acerca la rueda sobre Perales para ver la ortofoto del IGN. Pulsa **O** para pasar al plano y distingue los muros y los cruces elevados. Busca «Pasarela de Estudiantes» y recorre las rampas sobre la A-42 mientras los coches pasan por debajo. Otras paradas son el Lazo Azul de Victoria Kent, los centros sanitarios y el puente de Los Molinos.
+
+| Centro de Salud de Perales | Lazo Azul junto a Victoria Kent |
+| --- | --- |
+| ![Plaza de entrada del centro de salud](docs/capturas/salud.png) | ![Estructura del Lazo Azul](docs/capturas/lazo.png) |
+
+[Ver fotografías de referencia y criterios de reconstrucción](docs/REFERENCIAS_05.md) · [Ver mapa de Perales](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/peraleszoom.png) · [Pasarela de Los Molinos](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/molinos3d.png)
 
 **Recorre una calle desde el mapa.** Pulsa **M → B**, busca «Calle Madrid» y elige el resultado con **Intro**. Pulsa **V** o haz clic en **Vista 3D**. Gira con el ratón, avanza con **W** y retrocede con **S**. **Esc** vuelve al plano sin mover a Álex. **Intro** marca una ruta hacia el lugar que estás viendo y **F** te lleva allí a pie.
 
@@ -25,13 +39,13 @@ El juego es para una persona y funciona sin conexión. Requiere una GPU con sopo
 
 ![Álex y el Furia GT junto a la fuente de la plaza](docs/capturas/furia.png)
 
-[Ver la cabina del deportivo](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/cabina.png) · [Con lluvia](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/lluvia.png) · [Paseo por la calle Madrid](https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/peatones.png)
+[Ver la cabina del deportivo](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/cabina.png) · [Con lluvia](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/lluvia.png) · [Paseo por la calle Madrid](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/peatones.png)
 
 **Sal a pasear.** Baja con **F** y pulsa **B** para cambiar entre paseo y trote. Fíjate en las mochilas y las chaquetas de los peatones, en el apoyo de los pies y en cómo se detienen los coches cuando alguien cruza por las franjas. Con **J → A pie de calle** puedes visitar nueve paradas del Centro con Radio 13.
 
 ## Dentro del juego
 
-El buscador tiene 1.291 entradas. **O** alterna entre el callejero y la fotografía aérea del IGN. En el mapa, usa **Tab** para elegir entre 40 [lugares con postales](docs/GETAFE.md). Prueba el Cerro de los Ángeles, el avión de Perales o la catedral. Con **V** puedes mirar alrededor antes de ir. Viaja con **F**, abre **P** para encuadrar y pulsa **Espacio** para guardar la foto.
+El buscador tiene 1.318 entradas. **O** alterna entre el callejero y la fotografía aérea del IGN. En el mapa, usa **Tab** para elegir entre 70 [lugares con postales](docs/GETAFE.md). Prueba el Cerro de los Ángeles, el avión de Perales o la catedral. Con **V** puedes mirar alrededor antes de ir. Viaja con **F**, abre **P** para encuadrar y pulsa **Espacio** para guardar la foto.
 
 ![Conducción bajo los toldos de la calle Madrid](docs/capturas/calle-madrid.png)
 
@@ -42,7 +56,7 @@ El buscador tiene 1.291 entradas. **O** alterna entre el callejero y la fotograf
 | ![C-212 en la glorieta de Perales](docs/capturas/c212.png) | ![Pérgola de colores y bancos](docs/capturas/pergola.png) |
 | **Perales del Río** · Avión de la glorieta | **El Bercial** · Recinto ferial |
 
-Explora las [referencias de cada ubicación](docs/REFERENCIAS.md) y [las 40 postales tomadas dentro del juego](assets/postales.jpg).
+Explora las [referencias de cada ubicación](docs/REFERENCIAS.md) y [las 70 postales tomadas dentro del juego](assets/postales.jpg).
 
 | | |
 | --- | --- |
@@ -61,7 +75,7 @@ Explora las [referencias de cada ubicación](docs/REFERENCIAS.md) y [las 40 post
 
 - **32 zonas conectadas** mediante unos 893 km de juego entre calles, calzadas, caminos y vías de servicio. Incluye Perales del Río, El Bercial, Sector III, Getafe Norte, los polígonos, el Cerro de los Ángeles, tres puentes sobre el Manzanares y una base aérea ficticia.
 - **20 modelos conducibles** que incluyen bici, moto, turismos, deportivo, todoterreno, furgoneta, camión, autobús, vehículos de emergencias, carretilla elevadora, buggy, lancha, helicóptero y avioneta.
-- **11 capítulos, 10 actividades y 32 casetes**. Hay pruebas de velocidad, reparto, taxi, autobús, urgencias, derrapes y circuitos por aire y agua. Los casetes se recogen al pasar cerca por tierra.
+- **11 capítulos, 11 actividades y 32 casetes**. Hay pruebas de velocidad, reparto, taxi, autobús, urgencias, derrapes y circuitos por aire y agua. Los casetes se recogen al pasar cerca por tierra.
 - Tráfico, peatones, robos de vehículos, golpes sin sangre, pintura, persecuciones con cinco niveles de alerta, detenciones y recuperación en el hospital.
 - Ciclo de día y noche, lluvia con cambios de agarre, tres emisoras con música original, vestuario, garaje, taller, cámaras en primera y tercera persona y modo foto.
 

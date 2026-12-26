@@ -22,7 +22,7 @@ func drive_controls(goal:Vector2,v,final:bool,speed_limit:=18.)->Vector2:
 	var gas=clampf((velocity_cap-v.speed)/2.2,-1.,1.)
 	return Vector2(turn,gas)
 
-func first_chapter():
+func first_chapter(stay_in_car:=false):
 	var j=game.jobs
 	expect(j.active and j.story==0 and j.stage==0,"First chapter assigned from a new game")
 	expect(game.closest_vehicle!=null and game.closest_vehicle.code=="sport","Spawn within reach of Furia GT")
@@ -60,7 +60,8 @@ func first_chapter():
 	print("First drive: %.1f m in %.2fs · %s · story %s · stage %s" % [distance,game.sim_time,game.focus2(),j.story,j.stage])
 	expect(!j.active and j.story==1,"Finish the first mission by steering from the plaza")
 	expect(game.cash>=starting+450,"Credit the first payment")
-	expect(distance>1500.,"Drive the route rather than skipping stages")
+	expect(distance>1500.,"Minimum first route distance")
+	if stay_in_car:return
 	if game.vehicle:
 		game.vehicle.velocity=Vector2.ZERO
 		game.vehicle.speed=0.
@@ -160,10 +161,15 @@ func check_jobs():
 			if action=="vehicle":
 				spec="sport" if j.current[4]=="any" else j.current[4]
 				v=_common_vehicle(spec,p)
-			elif action in ["foot","paint"]:
+			elif action in ["foot","paint","gallery"]:
 				game._exit(true)
 				game.hero.set_xz(p)
 				game.hero.position.y=game.nav.ground(p)
+				if action=="gallery":
+					if j.current[4]>4.:
+						j.step(game,DT)
+						expect(j.stage==k,"A lower floor cannot collect the upstairs tape")
+					game.hero.position.y=j.current[4]
 				if action=="paint":
 					game.attack_cooldown=0.
 					game.paint()

@@ -27,6 +27,7 @@ var sidewalk=[]
 var crossing:={}
 var crossing_wait:=false
 var path_i:=0
+var promenade:=-1
 var flee:=0.
 var wait:=0.
 var free_velocity:=Vector2.ZERO

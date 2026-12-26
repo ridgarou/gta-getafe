@@ -1,5 +1,5 @@
 GETAFE · KILÓMETRO 13
-Versión 0.4.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
+Versión 0.5.0  /  Windows 11 x64  /  Una persona  /  Sin conexión
 
 ARRANQUE
 Extrae el ZIP completo y abre GetafeK13.exe. No hay instalador. Usa Intro
@@ -25,13 +25,29 @@ Con F en el mapa viajas a pie al lugar marcado. Se conserva el vehículo
 en el lugar donde lo dejaste durante esa sesión. Las persecuciones y
 las pruebas cronometradas en marcha impiden el viaje rápido.
 
+LA CINTA DE PERALES
+Pulsa J, elige la tercera fila y confirma con Intro. La historia queda en
+pausa mientras haces el encargo de Cris. Pulsa M, luego B y escribe El Carmen.
+Elige Centro Comercial El Carmen con Intro. Pulsa V para mirar desde fuera
+y F para aparecer a pie en la entrada de la calle Groenlandia.
+Cruza el pasaje, acércate a información y gira a la derecha. Sube por la
+escalera sur y sigue las marcas de la planta alta. Baja por la escalera
+del otro lado y sal por la puerta norte. Son 13 paradas sin reloj y 825 €.
+El encargo distingue las plantas. Si llegas a la marca y no avanza,
+comprueba que estás a la altura correcta.
+
+PASEOS ELEVADOS
+Busca Pasarela de Estudiantes o Pasarela de Los Molinos norte en el mapa.
+Al llegar con F, sube por la rampa y sigue la barandilla. Los coches pasan
+por debajo. Al guardar sobre la pasarela se conserva la altura del paseo.
+
 BUSCAR EN EL MAPA
 Abre M y pulsa B. Escribe una calle, barrio o lugar, por ejemplo Perales
 del Rio o calle Madrid. Elige con las flechas y pulsa Intro para marcar
 el GPS. Esc cancela la búsqueda. Inicio te centra y Fin encuadra el término
 municipal. El buscador encuentra calles, parques y plazas. Con O elige
 el callejero y acerca la rueda para ver las manzanas, los sentidos únicos,
-los pasos de peatones y los senderos. Los carriles bici se ven en turquesa.
+los pasos de peatones, las pasarelas y los cerramientos. Los carriles bici se ven en turquesa.
 
 MIRAR UNA CALLE SIN VIAJAR
 Pulsa M, busca Calle Madrid con B y pulsa Intro. Con V o Vista 3D puedes
@@ -40,10 +56,13 @@ y avanzar o retroceder con W y S. Gira hacia otro tramo para tomarlo.
 Pulsa Intro para fijar la ruta hasta el lugar que estás viendo, F para
 viajar a pie o Esc para volver al mapa sin cambiar tu ubicación.
 También funciona con un punto que marques y con las postales de Lugares.
+En las vistas de El Carmen y las ocho pasarelas, W entra en un recorrido
+guiado y avanza. S retrocede. Pulsa F para seguir a pie a esa altura.
+El buscador también entiende CC Perales, CS Perales y CS El Bercial.
 La vista usa el escenario del juego con luz de día y sin tráfico. Las
 restricciones de viaje de la partida siguen vigentes.
 
-40 LUGARES Y POSTALES
+70 LUGARES Y POSTALES
 Pulsa M y luego Tab para ver los lugares. Con las flechas elige una
 vista, con Intro marca la ruta o pulsa F para llegar a pie. La tecla O
 alterna la vista aérea con el callejero. Acerca el mapa con la rueda.

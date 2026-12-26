@@ -3,6 +3,8 @@ from mesh import *
 from streets import *
 import shapely
 import residential
+import galeria
+import facilities
 import mapbox_earcut
 from shapely import orient_polygons
 from shapely.ops import split
@@ -26,7 +28,7 @@ BRICKWALL=['da9b7c','cb7b5d','cc8a6c','c97860','e39b75','d48565','b36352','ca8c6
 NEW=['d2cabc','dbd2c3','d8cfc0','cfc6ba','ce9e86','e5d7c0','cabeb2','dfdbd2']
 COVER=['b0795c','a46752','ae6a55','9e614c','b36e53','aa6957']
 GRAY=['aea69b','999795','928c86','b4b1a6']
-UNIQUE={1033360938,839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC|CIVIC
+UNIQUE={galeria.SITE,1033360938,839255755,384574582,380991629,571448928,571448932,288305203}|RAIL_FOOTPRINTS|ACADEMIC|CIVIC
 
 
 def shapes(poly):
@@ -224,6 +226,9 @@ def buildings(m):
             c=hull.representative_point()
             x,z=c.coords[0]
             m.focus(x,z)
+            if facilities.build(m,k,coords,fill):
+                polys.append(Polygon(coords))
+                continue
             area=area_at(x,z)
             family=area[5]
             try:n=int(float(t.get('building:levels','0')))
@@ -323,5 +328,6 @@ def buildings(m):
                 frontage(m,*mid,yaw,length,count,h,n,street,old,factory,house,modern,special)
     print(m.terraces,'terraced house fronts,',m.galleries,'apartment elevations')
     print(len(polys),'individual volumes,',m.profile_count,'fitted,',m.step_count,'stepped,',m.front_count,'detailed street fronts')
+    galeria.build(m,polys)
     m.footprints=polys
     m.walls=STRtree(polys)

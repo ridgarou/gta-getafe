@@ -31,7 +31,7 @@ func valid(s)->bool:
 	if typeof(s)!=TYPE_DICTIONARY or s.get("format",0)!=1:return false
 	for k in ["cash","story","hour","outfit","x","z","yaw"]:
 		if !_number(s.get(k)):return false
-	for k in ["seconds","distance","health","station","weather","index","stage","counter","alert"]:
+	for k in ["seconds","distance","health","station","weather","index","stage","counter","alert","floor_y"]:
 		if s.has(k) and !_number(s[k]):return false
 	for k in ["area","required_car","destination"]:
 		if s.has(k) and typeof(s[k])!=TYPE_STRING:return false
@@ -74,6 +74,8 @@ func snapshot(game)->Dictionary:
 		"required_car":game.jobs.initial_vehicle,"saved":Time.get_datetime_string_from_system(false,true)}
 	if v:
 		d.car={"code":v.code,"health":v.health,"paint":v.paint,"y":v.position.y,"nitro":v.nitro,"owned":v.owned,"registration":v.registration}
+	else:
+		d.floor_y=game.nav.walking_ground(pos,game.hero.position.y)
 	if game.waypoint!=Vector2.INF:
 		d.waypoint=[game.waypoint.x,game.waypoint.y]
 		d.destination=game.destination_name

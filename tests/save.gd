@@ -68,6 +68,19 @@ func start():
 	expect(game.vehicle.plate_text()==plate and game.vehicle.registration==785421,"Plate persists when resuming a car")
 	expect(game.jobs.active and game.jobs.stage==1,"Mission checkpoint persists")
 	expect(game.waypoint==Vector2(442,228) and game.destination_name=="Centro de radio","GPS persists")
+	game._exit(true)
+	game.warp(Vector2(5889.19,-2104.29),false)
+	game.hero.position.y=4.62
+	var balcony=saves.snapshot(game)
+	expect(saves.store(balcony),"Save foot position upstairs")
+	game.warp(game.START,false)
+	game._restore(saves.read())
+	expect(absf(game.hero.position.y-4.62)<.03,"Resume on the same floor")
+	balcony.erase("floor_y")
+	game._restore(balcony)
+	expect(game.hero.position.y<.2,"A pre-0.5 save is placed on the ground")
+	balcony.floor_y=INF
+	expect(!saves.valid(balcony),"Reject non-finite elevation")
 	for file in [saves.path,saves.temp,saves.backup]:
 		if FileAccess.file_exists(file):DirAccess.remove_absolute(file)
 	expect(DirAccess.remove_absolute(base)==OK,"Remove temporary test folder")

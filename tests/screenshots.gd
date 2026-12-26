@@ -72,14 +72,42 @@ func start():
 			game.ui.chart.center=Vector2(70,-156)
 			game.ui.chart.zoom=46.
 			await snap("magdalena")
+			# Select the actual neighbourhood in the zone list before panning.
+			var district=game.nav.zones.perales
+			var idx=game.nav.data.areas.find(district)
+			game.ui.scroll=clampi(idx-3,0,game.nav.data.areas.size()-9)
+			game.ui.selected=idx-game.ui.scroll
+			game.ui.chart.selected_area=district[0]
+			game.ui.chart.selected_name=district[1]
+			game.ui.chart.selected_point=Vector2(district[2],district[3])
+			game.ui.chart.center=Vector2(6364,-2111)
+			game.ui.chart.zoom=60.
+			await snap("peraleszoom")
+			if !subset or subset.has("peralesplano"):
+				game.ui.chart.aerial=false
+				await snap("peralesplano")
+				game.ui.chart.aerial=true
+			game.ui.chart.center=Vector2(5876,-2124)
+			game.ui.chart.zoom=56.
+			await snap("carmenzoom")
+			game.ui.chart.aerial=false
+			await snap("carmenplano")
+			game.ui.chart.use(true)
+			game.ui.scroll=0
+			game.ui.selected=0
+			game.ui.chart.center=Vector2(70,-156)
+			game.ui.chart.zoom=46.
 			game.ui.chart.aerial=false
 			await snap("plano")
 			game.ui.chart.center=Vector2(500.,-560.)
 			game.ui.chart.zoom=65.
 			await snap("pasos")
 			game.ui.chart.center=Vector2(-961.,-124.)
-			game.ui.chart.zoom=18.
+			game.ui.chart.zoom=35.
 			await snap("parques")
+			game.ui.chart.center=Vector2(1817,-1822)
+			game.ui.chart.zoom=49.
+			await snap("mapapuente")
 			game.ui.chart.frame_city()
 			await snap("termino")
 			game.ui.chart.follow_player()
@@ -94,10 +122,14 @@ func start():
 			game.ui.chart.aerial=true
 			game.ui._filter()
 			await snap("lugares")
-			for shot in [["calle3d",5],["cerro3d",0],["perales3d",36],["bercial3d",33]]:
+			for shot in [["calle3d",5],["cerro3d",0],["perales3d",36],["bercial3d",33],["carmen",40],["galeria",41],["salud",42],["lazo",55],["molinos3d",60],["mercado",67],["paseocarmen",40,18],["crucealto",60,12],["julián",43],["margaritas",54]]:
 				if subset and shot[0] not in subset:continue
 				game.ui._show_view(shot[1])
 				game.ui._panorama()
+				if shot.size()>2:
+					for k in shot[2]:
+						if !game.street_view.step(game,1.):failures+=1
+						game.street_view.update(game,.4)
 				game.msg_time=0.
 				await snap(shot[0])
 				game.street_view.stop(game)
@@ -213,6 +245,30 @@ func start():
 		game.vehicle.steer=.084
 		game.render_frame(.09)
 		await snap(label)
+	if !subset or "cinta" in subset or "encargos" in subset:
+		game.traffic.clear_search()
+		game.wetness=0.
+		game.camera.mode=0
+		game.hour=12.4
+		game.set_state("jobs")
+		game.ui.selected=2
+		await snap("encargos")
+		game.set_state("play")
+		game.jobs.start(game.jobs.PERALES,game)
+		game.travel(game.Guide.VIEWS[40][1],game.Guide.VIEWS[40][0])
+		# Stand at information, after actually triggering the entrance.
+		game.jobs.step(game,.016)
+		game.warp(game.Guide.VIEWS[67][1],false)
+		game.jobs.step(game,.016)
+		game.camera.set_angle(-PI+.2165)
+		game.camera.tilt=.117
+		game.msg_time=0.
+		game.card_time=0.
+		game.banner_time=0.
+		game.zone_timer=0.
+		game.update_route()
+		game._refresh_hud()
+		await snap("cinta")
 	game.sfx.shutdown()
 	await create_timer(.14).timeout
 	game.queue_free()

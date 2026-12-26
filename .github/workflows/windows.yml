@@ -13,7 +13,7 @@ on:
         type: boolean
         default: true
       publish_version:
-        description: Versión para publicar desde main (ej. 0.4.0). Dejar vacío para solo probar
+        description: Versión para publicar desde main (ej. 0.5.0). Dejar vacío para solo probar
         type: string
         required: false
         default: ''
@@ -59,10 +59,16 @@ jobs:
         run: |
           python tests/atlas.py
           python tools/build.py
+          set -o pipefail
+          "$GODOT" --headless --audio-driver Dummy --script res://tests/commute.gd 2>&1 | tee build/commute.log
+          grep -Eq '^COMMUTE [1-9][0-9]* checks, 0 failures' build/commute.log
+          "$GODOT" --headless --audio-driver Dummy --script res://tests/walkthrough.gd 2>&1 | tee build/walkthrough.log
+          grep -q '^WALK OK ' build/walkthrough.log
           {
             echo '## Comprobaciones de Godot'
             echo '~~~'
             grep -hE '^[A-Z_]+ [0-9]+ checks, [0-9]+ failures' build/*.log
+            grep '^WALK OK ' build/walkthrough.log
             cat dist/SHA256SUMS.txt
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -93,7 +99,7 @@ jobs:
           }
           set -o pipefail
           run_scene locations madrid torre c212 cerro pergola furia alex peatones
-          run_scene screenshots map plano pasos parques buscar paseo conduccion calle3d cerro3d perales3d cabina lluvia nocturna espejo puesto_bus puesto_suv
+          run_scene screenshots map plano pasos parques buscar paseo conduccion calle3d cerro3d perales3d carmen galeria salud lazo molinos3d peraleszoom mercado peralesplano crucealto paseocarmen cinta cabina lluvia nocturna espejo puesto_bus puesto_suv
           python tests/frames.py build/fotos | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Conservar registros y capturas
         if: always()
@@ -173,7 +179,7 @@ jobs:
             exit 1
           fi
           images=()
-          for view in cabina lluvia peatones; do
+          for view in cabina lluvia peatones carmen galeria salud lazo molinos3d peraleszoom mercado peralesplano crucealto cinta; do
             shot=$(find ../revision -type f -name "$view.png" -print -quit)
             test -s "$shot"
             images+=("$shot")
@@ -189,7 +195,7 @@ jobs:
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$REQUESTED"
           mkdir -p public
           cd public
-          for asset in SHA256SUMS.txt "$archive" cabina.png lluvia.png peatones.png; do
+          for asset in SHA256SUMS.txt "$archive" cabina.png lluvia.png peatones.png carmen.png galeria.png salud.png lazo.png molinos3d.png peraleszoom.png mercado.png peralesplano.png crucealto.png cinta.png; do
             curl -fsSL --proto '=https' --retry 5 --retry-all-errors --connect-timeout 15 --max-time 150 "$base/$asset" -o "$asset"
           done
           cmp SHA256SUMS.txt ../dist/SHA256SUMS.txt

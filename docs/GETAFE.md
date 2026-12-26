@@ -118,7 +118,7 @@ Se han alineado 2.007 pasos de peatones y 159 accesos con semáforos. Los peaton
 
 ## Vista 3D desde el mapa
 
-Marca una calle con el ratón o con **M → B → Intro** y pulsa **V**. También puedes abrir una de las 40 postales con **M → Tab → V**. La cámara carga los mismos sectores que se recorren durante la partida. Puedes mirar con el ratón, acercar la imagen con la rueda y avanzar o retroceder por la red de calles con **W / S**. Gira hacia otro tramo para tomarlo.
+Marca una calle con el ratón o con **M → B → Intro** y pulsa **V**. También puedes abrir una de las 70 postales con **M → Tab → V**. La cámara carga los mismos sectores que se recorren durante la partida. Puedes mirar con el ratón, acercar la imagen con la rueda y avanzar o retroceder por la red de calles con **W / S**. Gira hacia otro tramo para tomarlo.
 
 - **Esc** devuelve al plano con el mismo zoom y la selección anterior.
 - **Intro** marca en el GPS el lugar que estás viendo.
@@ -133,13 +133,29 @@ La vista 3D funciona sin conexión. Para que las calles se vean bien se utiliza 
 | ![Calle Madrid desde el mapa](capturas/calle3d.png) | ![Cruce de las avenidas de España y de los Ángeles](capturas/pasos.png) |
 | **Centro** · Toldo y escaparates | **Juan de la Cierva** · Pasos de peatones y carril bici |
 
+## Perales, los barrios y las pasarelas
+
+Busca **El Carmen** o **CC Perales** con **M → B** y pulsa **Intro → V**. La fachada está en la calle de Groenlandia. **W** inicia la visita desde la puerta, avanza por la planta baja, sube por una escalera, cruza la galería superior y regresa al exterior por la salida norte. **S** retrocede. Puedes mirar alrededor, pulsar **F** para seguir a pie en ese piso o volver al plano con **Esc**. La vista previa se realiza con el tiempo en pausa. El encargo independiente **J → La cinta de Perales** tiene trece objetivos y un pago de 825 €.
+
+| Calle Groenlandia | Galería cubierta |
+| --- | --- |
+| ![Entrada de El Carmen en el juego](capturas/carmen.png) | ![Escaparates, pasillos y claraboya de El Carmen](capturas/galeria.png) |
+
+En el resto de Perales, prueba **CS Perales**, **Julián Marías**, la parroquia y el C-212 de la rotonda. El buscador acepta **CS** delante del nombre de un centro de salud. La revisión de edificios incluye también El Bercial, Getafe Norte, Sector III, Las Margaritas, Las Ciudades, Juan de la Cierva, El Greco, Sánchez Morate, Los Ángeles y La Alhóndiga. Las fachadas de los centros sanitarios y culturales se visitan desde el exterior. La galería comercial permite entrar.
+
+Con **M → B** busca **Pasarela** y elige una de las ocho propuestas. La vista exterior permite apreciar el conjunto. Pulsa **W** para seguir las rampas y el tablero o **F** para bajar a la escena. La longitud combinada de los ocho recorridos supera 1,2 km. Las barandillas respetan la altura de cada tramo. Los coches y el jugador pueden cruzarse a distintos niveles en la misma posición del plano.
+
+El Lazo Azul y el obelisco de Victoria Kent tienen vistas independientes. Las 148 nuevas isletas se calculan a partir de los anillos del viario. Los tramos de muro, seto, verja y malla suman unos 161 km de juego, incluidos aproximadamente 5,1 km del recinto deportivo ficticio. Se han dejado huecos en accesos y cruces. Consulta [las fuentes fotográficas y la parte interpretada](REFERENCIAS_05.md).
+
 ## El plano y las postales
 
-**M** abre el mapa sobre una fotografía aérea. El buscador local reúne 1.291 nombres sin duplicados. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
+Para comparar las calles de Perales, abre la [ortofoto](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/peraleszoom.png) y el [callejero](https://github.com/ridgarou/gta-getafe/releases/download/v0.5.0/peralesplano.png). Las dos capturas de la versión 0.5.0 tienen el mismo centro y la misma escala. En el juego puedes alternar entre ambas con **O** sin perder tu posición en el mapa.
+
+**M** abre el mapa sobre una fotografía aérea. El buscador local reúne 1.318 nombres sin duplicados. **O** cambia al callejero. La rueda acerca el plano hasta mostrar nombres de calles. Las líneas corresponden a la red jugable, con sus adaptaciones. La zona de la pista lleva un plano superpuesto del aeroclub ficticio.
 
 Abre **M** y pulsa **B** o haz clic en la caja de búsqueda. Prueba «Calle Madrid», «Sector 3», «Perales del Rio» o «Cerro de los Angeles». Con **Intro** marcas una ruta hacia el resultado. **Inicio** vuelve a centrar el plano y **Fin** encuadra el municipio. Al acercarte verás manzanas y flechas de sentido único. La zona central dispone de una capa aérea adicional de 4096 × 4096 píxeles para 1.280 × 1.280 metros.
 
-Pulsa **Tab** en el mapa para ver la lista de 40 lugares. Elige una miniatura con las flechas. Pulsa **Intro** para marcar la ruta o **F** para viajar directamente. Al llegar a pie pulsa **P**, mueve el ratón para encuadrar, ajusta el zoom con la rueda y pulsa **Espacio**. Con **C** alternas entre el encuadre de la postal y una vista de Álex. Los lugares elevados cuentan con un punto de llegada a ras de suelo.
+Pulsa **Tab** en el mapa para ver la lista de 70 lugares. Elige una miniatura con las flechas. Pulsa **Intro** para marcar la ruta o **F** para viajar directamente. Al llegar a pie pulsa **P**, mueve el ratón para encuadrar, ajusta el zoom con la rueda y pulsa **Espacio**. Con **C** alternas entre el encuadre de la postal y una vista de Álex. Los lugares elevados cuentan con un punto de llegada a ras de suelo.
 
 | | |
 | --- | --- |
@@ -152,7 +168,7 @@ Los relieves de la fachada del teatro, el patio porticado, el edificio circular 
 
 ### Detalles del callejero
 
-La capa [detail.json](../world/detail.json) se construye con [map_details.py](../tools/map_details.py). Contiene 239 recintos de parque, 681 zonas ajardinadas, 242 pistas deportivas, 3.123 tramos de caminos peatonales, 134 de carril bici y 88 ferroviarios. Las franjas de los pasos se orientan según el grafo de circulación y el punto amarillo indica un semáforo. Son recuentos de formas y tramos del extracto de OpenStreetMap. Las vías férreas y los caminos del fondo sirven de referencia. El GPS usa el grafo jugable.
+La capa [detail.json](../world/detail.json) se construye con [map_details.py](../tools/map_details.py). Contiene 239 recintos de parque, 681 zonas ajardinadas, 242 pistas deportivas, 3.123 tramos de caminos peatonales, 134 de carril bici y 88 ferroviarios. A escala de manzana, el plano se dibuja en vectores con bordillos, sombras y bordes de azotea. También se incluyen 554 superficies de aparcamiento, 42 plazas peatonales, 100 zonas de juego, 49 recintos educativos o sanitarios, 56 superficies de industria o comercio, 25 de obras, 154 agrícolas y 173 de agua. Las franjas de los pasos se orientan según el grafo de circulación y el punto amarillo indica un semáforo. Son recuentos de formas y tramos del extracto de OpenStreetMap. Las vías férreas y los caminos del fondo sirven de referencia. El GPS usa el grafo jugable.
 
 Con las dependencias del mapa, ejecuta `python tools/map_details.py` para regenerar solo esta capa. El generador principal la recalcula después del callejero. Revisa las [condiciones de los datos](licencias/FUENTES.txt) al redistribuirlos.
 
@@ -163,5 +179,7 @@ Obra derivada de PNOA, consulta 2026, CC BY 4.0 scne.es e ign.es. El juego inclu
 Con GDAL (WEBP), curl y Python, ejecuta `python tools/pnoa.py /ruta/cache` para regenerar las dos páginas de 4096 × 4096 píxeles desde el [servicio WMS del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities). Las 32 peticiones usan la misma transformación de coordenadas que el extracto de OpenStreetMap. Las sumas originales están en [pnoa.sha256](../tools/data/pnoa.sha256). El proveedor puede actualizar el vuelo de referencia. Se puede verificar la proyección del callejero con `python tests/atlas.py` y Pillow.
 
 La ampliación del Centro se obtiene con `python tools/centre_map.py /ruta/cache`. El resumen de su imagen fuente está en [centre.sha256](../tools/data/centre.sha256). El archivo de edificios de Getafe citado en la tabla sirve también para ejecutar `python tools/skyline.py A.ES.SDGC.BU.28065.zip` después de actualizar el extracto OSM. El resultado [skyline.json.gz](../tools/data/skyline.json.gz) contiene 13.371 perfiles de juego referenciados por su vía OSM, sin identificadores catastrales. Ejecuta `python tools/city.py` para aplicar los cambios.
+
+Para reproducir el archivo de ampliaciones con Pillow y curl, ejecuta `python tools/zoom_map.py /ruta/cache`. El script reutiliza los JPEG que ya estén en la caché. Los directorios de los acercamientos se pueden separar con `--survey` y `--details`. Las 32 teselas generales y los 52 acercamientos quedan en [zoom.k13](../world/zoom.k13). Los [resúmenes SHA-256](../tools/data/zoom.sha256) identifican los ficheros consultados. El servicio de ortofotos cambia con el tiempo. Para repetir esta versión conserva el archivo versionado. [atlas.py](../tests/atlas.py) comprueba el orden, la cobertura de las fachadas, las sumas y la lectura de las imágenes. El plano carga solo las ampliaciones de su entorno visible.
 
 Para actualizar las miniaturas del mapa con el propio juego, ejecuta `godot --audio-driver Dummy --resolution 960x540 --script res://tests/postcards.gd -- /ruta/capturas --sheet` con una pantalla gráfica disponible.

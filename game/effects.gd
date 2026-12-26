@@ -150,8 +150,10 @@ func step(game,dt:float):
 		var kind="custom" if custom else game.jobs.current[0] if game.jobs.active else ""
 		var distance=towards.distance_to(p)
 		var size=1.91 if kind in ["foot","vehicle","paint","custom"] else 7.24
+		if kind=="gallery":size=1.16
 		var fly=kind=="air"
 		marker.position=Vector3(towards.x,.18 if kind=="river" else game.nav.ground(towards)+.18,towards.y)
+		if kind=="gallery":marker.position.y=game.jobs.current[4]+.11
 		ring_material.albedo_color=SEA if custom else AMBER
 		ground_ring.scale=Vector3(size,2.1,size)
 		ground_ring.visible=!fly and distance<240

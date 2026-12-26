@@ -44,6 +44,10 @@ func start():
 		expect(game.viewpoint==id,"Show photo prompt for "+name_text)
 		expect(!game.hero.water and nav.free_site(p,.3),"Safe arrival "+name_text)
 		var originally=game.hero.visible
+		var test_van=null
+		if id==43:
+			test_van=game.traffic.spawn("van",Vector2(eye.x,eye.z),0.)
+			game.traffic.nearby.append(test_van)
 		game.set_state("photo")
 		game.render_frame(.02)
 		expect(!game.hero.visible and !game.effects.visible,"Clean shot "+name_text)
@@ -52,9 +56,18 @@ func start():
 		camera.orbit(Vector2(1.,5.),true)
 		camera.change_zoom(-1,true)
 		game.render_frame(.02)
+		if test_van:expect(!test_van.visible,"Van at the eye obscures the front")
 		expect(camera.fov<view[4],"Lens zoom "+name_text)
 		camera.cycle_photo(game)
 		game.render_frame(.02)
+		if test_van:
+			expect(test_van.visible,"Restore van during orbit")
+			camera.cycle_photo(game)
+			expect(!test_van.visible,"Hide again during portrait")
+			game.back()
+			expect(test_van.visible and camera.occluders.is_empty(),"Van restored after leaving photo")
+			game.traffic.remove(test_van)
+			continue
 		expect(!camera.lens and game.hero.visible,"Orbit includes hero "+name_text)
 		game.back()
 		expect(game.state=="play" and game.hero.visible==originally,"Leave photo "+name_text)

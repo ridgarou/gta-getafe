@@ -195,7 +195,37 @@ func _verify_package():
 		passed=passed and street_view.active and !ui.chart.visible and !traffic.visible
 		back()
 		passed=passed and state=="map" and ui.chart.visible and traffic.visible and focus3()==old_location
-		passed=passed and ui.directory.entries.size()>1255
+		passed=passed and ui.directory.entries.size()>=1318
+	if passed:
+		# Exercise the packaged zoom file, the entrance search and the deck
+		# itself. An unexported JPEG tile or missing walk surface must fail CI.
+		var layer=ui.chart.layer
+		layer._index_tiles()
+		var decoded=false
+		for tile in layer.index_tiles:
+			if tile[1]!=1024 or !tile[0].has_point(Guide.VIEWS[40][1]):continue
+			var image=Image.new()
+			layer.tile_file.seek(tile[2])
+			decoded=image.load_jpg_from_buffer(layer.tile_file.get_buffer(tile[3]))==OK and image.get_width()==tile[1]
+			if decoded:break
+		passed=decoded and layer.index_tiles.size()==84
+		ui._begin_search()
+		ui._search_text("el carmen")
+		if ui.search_rows.is_empty() or ui.search_rows[0][0]!=Guide.VIEWS[40][0]:
+			passed=false
+		else:
+			ui._pick_result(ui.search_rows[0])
+			ui._panorama()
+			var peak=0.
+			for _i in 64:
+				if !street_view.step(self,1.):break
+				street_view.update(self,.4)
+				var feet=camera.position.y-street_view.EYE
+				peak=maxf(peak,feet)
+				if absf(nav.walking_ground(street_view.location,feet)-feet)>.14:passed=false
+			if peak<4.5:passed=false
+			print("K13 gallery · ",street_view.tour.points.size()," stops · height ",peak," m · ",layer.index_tiles.size()," aerial tiles")
+			back()
 	if passed:print("K13 VERIFY OK")
 	else:push_error("K13 VERIFY FAILED")
 	get_tree().quit(0 if passed else 1)
@@ -320,6 +350,7 @@ func _restore(d:Dictionary):
 		v.nitro=clampf(d.car.get("nitro",100.),0.,100.)
 		_enter(v,true)
 	else:
+		y=nav.walking_ground(p,d.get("floor_y",y))
 		hero.set_xz(nav.resolve(p,.31,y,true))
 		hero.position.y=y
 		hero.rotation.y=d.yaw
@@ -473,6 +504,9 @@ func update_route():
 		else:
 			var free_movement=vehicle!=null and vehicle.drive_type in ["air","boat"]
 			var driving_route=vehicle!=null and !free_movement and vehicle.code!="bike"
+			# In the gallery follow the successive landings instead of detouring to the street.
+			if vehicle==null and waypoint==NONE and jobs.active and jobs.current[0]=="gallery":
+				free_movement=p.distance_to(destination)<118.
 			route=nav.path(p,destination,free_movement,driving_route)
 			if !free_movement:turn_hint=nav.next_turn(route)
 		route_length=nav.route_length(route)
@@ -574,7 +608,7 @@ func _rider(dt:float):
 		hero.pose(dt,absf(vehicle.speed),false,vehicle.code)
 	else:hero.visible=false
 
-func warp(p:Vector2,keep_vehicle:bool):
+func warp(p:Vector2,keep_vehicle:bool,walk_y:float=-INF):
 	if vehicle and !keep_vehicle:_exit(true)
 	var q=nav.near_street(p)
 	var to:Vector2=p
@@ -600,8 +634,11 @@ func warp(p:Vector2,keep_vehicle:bool):
 		vehicle.position=Vector3(to.x,nav.ground(to),to.y)
 		vehicle.rotation.y=yaw
 	else:
-		if !nav.free_site(to,.49):to=q.p
-		hero.position=Vector3(to.x,nav.ground(to),to.y)
+		var floor_y=nav.walking_ground(to,walk_y)
+		if !is_finite(walk_y) or absf(walk_y-floor_y)>.18 or nav.resolve(to,.34,floor_y).distance_squared_to(to)>.002:
+			if !nav.free_site(to,.49):to=q.p
+			floor_y=nav.ground(to)
+		hero.position=Vector3(to.x,floor_y,to.y)
 		hero.rotation=Vector3.ZERO
 		hero.water=nav.in_water(to)
 		hero.visible=true
@@ -624,7 +661,7 @@ func reset_position():
 	notify_user("De vuelta en ruta")
 	sfx.play("open")
 
-func travel(p:Vector2,name_text:String):
+func travel(p:Vector2,name_text:String,walk_y:float=-INF):
 	if traffic.level>0:
 		notify_user("Pierde la alerta antes de viajar","danger")
 		sfx.play("error")
@@ -637,7 +674,10 @@ func travel(p:Vector2,name_text:String):
 	var view=Guide.nearest(p,.5)
 	var to=street_point.p+nav.lane(street_point.a,street_point.b).normalized()*(street_point.width+2.)
 	if nav.free_site(p,.51) and (view>=0 or p.distance_to(street_point.p)<68 or nav.airfield.has_point(p) or nav.on_pier(p)):to=p
+	var on_walkway=is_finite(walk_y) and absf(nav.walking_ground(p,walk_y)-walk_y)<.18 and nav.resolve(p,.34,walk_y).distance_squared_to(p)<.002
+	if on_walkway:to=p
 	for v in traffic.all:
+		if on_walkway and absf(v.position.y-walk_y)>1.65:continue
 		if v.flat().distance_to(p)>3.:continue
 		var goal=p+v.forward().rotated(PI*.5)*(v.spec.width*.5+1.02)
 		if v.code=="boat":
@@ -647,7 +687,7 @@ func travel(p:Vector2,name_text:String):
 	if p.distance_to(nav.hill)<2.:
 		view=0
 		to=Guide.VIEWS[0][1]
-	warp(to,false)
+	warp(to,false,walk_y if to==p else -INF)
 	if view>=0:
 		var aim:Vector3=Guide.VIEWS[view][3]
 		var toward=hero.flat().direction_to(Vector2(aim.x,aim.z))
@@ -764,7 +804,7 @@ func melee():
 	var p=hero.flat()
 	for actor in traffic.people:
 		var diff=actor.flat()-p
-		if diff.length_squared()<5.7 and camera.aim().dot(diff.normalized())>-.03:
+		if absf(actor.position.y-hero.position.y)<1.53 and diff.length_squared()<5.7 and camera.aim().dot(diff.normalized())>-.03:
 			actor.stagger=.91
 			actor.flee=3.63
 			actor.free_velocity=diff.normalized()
@@ -789,7 +829,7 @@ func paint():
 			endpoint=q-dir*.26
 			break
 		for actor in traffic.people:
-			if actor.flat().distance_to(q)<.77:
+			if absf(actor.position.y-hero.position.y)<1.63 and actor.flat().distance_to(q)<.77:
 				actor.flee=3.5
 				actor.free_velocity=dir
 				actor.stagger=.6
@@ -797,7 +837,7 @@ func paint():
 				endpoint=q
 				break
 		if endpoint==q:break
-	effects.paint_blob(hero.position+Vector3.UP*1.39,Vector3(endpoint.x,nav.ground(endpoint)+.08,endpoint.y),color)
+	effects.paint_blob(hero.position+Vector3.UP*1.39,Vector3(endpoint.x,nav.walking_ground(endpoint,hero.position.y)+.08,endpoint.y),color)
 	sfx.play("spray",.55)
 
 func horn():
@@ -805,7 +845,7 @@ func horn():
 	if vehicle.code in ["police","ambulance","fire"]:vehicle.emergency=!vehicle.emergency
 	else:sfx.play("horn",.57,1.44 if vehicle.drive_type=="two" else .72 if vehicle.spec.length>6 else 1.)
 	for a in traffic.people:
-		if a.flat().distance_to(vehicle.flat())<9.3:
+		if absf(a.position.y-vehicle.position.y)<2.11 and a.flat().distance_to(vehicle.flat())<9.3:
 			a.free_velocity=vehicle.flat().direction_to(a.flat())
 			a.flee=1.6
 
@@ -833,9 +873,10 @@ func _on_foot(dt:float,axis:Vector2,sprint:bool,duck:bool):
 	var p=old+walk_vel*dt
 	p=traffic.avoid_parked(p,hero.position.y)
 	p=nav.resolve(p,.336,hero.position.y,true)
-	var floor_y=nav.ground(p)
-	if floor_y-hero.position.y>.54:p=old
-	floor_y=nav.ground(p)
+	var floor_y=nav.walking_ground(p,hero.position.y)
+	if floor_y-hero.position.y>.54:
+		p=old
+		floor_y=nav.walking_ground(p,hero.position.y)
 	var entry=nav.in_water(p)
 	if entry!=hero.water:
 		hero.water=entry

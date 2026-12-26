@@ -34,6 +34,14 @@ func start():
 			var spot=place[1]
 			expect(spot.distance_to(chart.unproject(chart.project(spot)))<.009,place[0]+" projection")
 	var layer=chart.layer
+	layer._index_tiles()
+	expect(layer.index_tiles.size()==84,"Full-resolution PNOA tile headers")
+	var perales=Vector2(6364,-1991)
+	expect(layer.index_tiles.any(func(tile):return tile[0].has_point(perales) and tile[1]==2048),"Perales is covered at full zoom")
+	expect(layer.index_tiles.any(func(tile):return tile[0].has_point(perales) and tile[1]==1024),"Perales has an extra neighbourhood close-up")
+	for place in [40,42,45,46,48,55,60,67,68,69]:
+		var here=game.Guide.VIEWS[place][1]
+		expect(layer.index_tiles.any(func(tile):return tile[0].has_point(here) and tile[0].size.x/tile[1]<.335),"Detailed view of "+str(place))
 	layer._index_details()
 	expect(layer.mapped and layer.parks.size()>39,"Park and square labels")
 	expect(layer.features.size()>6100,"Foreground map data")
@@ -52,7 +60,12 @@ func start():
 	for term in ["PERALES DEL RIO","sector3","el bercial","avenida de españa","campo","calle madrid","magdalena","cerro de los angeles","Pías","CIBELINA","parque de la alhóndiga","parque central del bercial","parque de andalucia"]:
 		ui._search_text(term)
 		expect(!ui.search_rows.is_empty(),"Search "+term)
-	for pair in [["Perales Rio","Perales del Río"],["Túnel de Perales Río","Túnel de Perales Río"],["Cerro Angeles","Cerro de los Ángeles"],["Sector III","Sector 3"]]:
+	for pair in [["Perales Rio","Perales del Río"],["Túnel de Perales Río","Túnel de Perales Río"],["Cerro Angeles","Cerro de los Ángeles"],["Sector III","Sector 3"],
+		["El Carmen",game.Guide.VIEWS[40][0]],["CC Perales",game.Guide.VIEWS[40][0]],
+		["El Carmen planta alta",game.Guide.VIEWS[41][0]],["planta baja",game.Guide.VIEWS[67][0]],
+		["CS Perales",game.Guide.VIEWS[42][0]],["C.S. El Bercial",game.Guide.VIEWS[44][0]],
+		["Julián Marías",game.Guide.VIEWS[43][0]],["Lazo Azul",game.Guide.VIEWS[55][0]],
+		["pasarela los molinos",game.Guide.VIEWS[60][0]]]:
 		ui._search_text(pair[0])
 		expect(!ui.search_rows.is_empty() and ui.search_rows[0][0]==pair[1],"Rank "+pair[0])
 	ui._search_text("qxyzvvvvvvvv")

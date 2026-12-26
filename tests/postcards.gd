@@ -13,6 +13,7 @@ func start():
 		return
 	var dir=args[0]
 	var all=args.has("--sheet")
+	var refresh=args.has("--refresh")
 	var picks=args.slice(1)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var game=load("res://game/game.tscn").instantiate()
@@ -27,8 +28,21 @@ func start():
 	var count=Guide.VIEWS.size()
 	var sheet=Image.create_empty(Guide.COLUMNS*Guide.TILE.x,ceili(float(count)/Guide.COLUMNS)*Guide.TILE.y,false,Image.FORMAT_RGB8)
 	var failed=0
-	for i in count:
-		if !all and picks and !picks.has(str(i)):continue
+	# Allow the newest locations to be reviewed while older views render.
+	var order=range(count)
+	if all and args.has("--new-first"):order=order.slice(40)+order.slice(0,40)
+	for i in order:
+		if !all and picks and !picks.has(str(i)):
+			if refresh:
+				var previous=Image.load_from_file(dir.path_join("%02d.png"%i))
+				if previous==null or previous.is_empty():
+					printerr("No previous capture for ",i)
+					failed+=1
+					continue
+				previous.convert(Image.FORMAT_RGB8)
+				previous.resize(Guide.TILE.x,Guide.TILE.y,Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(previous,Rect2i(Vector2i.ZERO,Guide.TILE),Guide.thumbnail(i).position)
+			continue
 		var view=Guide.VIEWS[i]
 		game.travel(view[1],view[0])
 		game.hour=view[5]
@@ -47,7 +61,7 @@ func start():
 		sheet.blit_rect(image,Rect2i(Vector2i.ZERO,Guide.TILE),Guide.thumbnail(i).position)
 		print("capture ",i," ",view[0])
 		game.back()
-	if all and !failed:
+	if (all or refresh) and !failed:
 		if sheet.save_jpg(Guide.SHEET,.9)!=OK:failed+=1
 		print("SHEET ",Guide.SHEET," ",sheet.get_size())
 	game.sfx.shutdown()

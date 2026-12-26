@@ -22,7 +22,10 @@ from paseo import shopping_street
 from plazas import plazas
 import barrios
 import crossings
+import footbridges
+import glorietas
 import parking
+import boundaries
 
 ROOT=Path(__file__).resolve().parents[1]/'world'
 ASPHALT='626268'
@@ -51,6 +54,10 @@ class City(Model):
         self.lights=[]
         self.ramps=[]
         self.bridges=[]
+        self.decks=[]
+        self.promenades=[]
+        self.boundaries=[]
+        self.islands=[]
         self.rng=random.Random(28901)
         self.choose=self.rng.choice
         self.rnd=self.rng.uniform
@@ -103,6 +110,7 @@ class City(Model):
         if math.hypot(x-1302.,z+2257.)<14.:return
         if math.dist((x,z),STADIUM)<94 or math.hypot(x-1632,z+1128)<44:return
         if not self.free(x,z,.85*s):return
+        if hasattr(self,'bridge_paths') and len(self.bridge_paths.query(Point(x,z),predicate='dwithin',distance=2.6+s)):return
         for i in range(math.floor(x/6)-1,math.floor(x/6)+2):
             for j in range(math.floor(z/6)-1,math.floor(z/6)+2):
                 if any((u-x)**2+(v-z)**2<gap**2 for u,v in self.trees.get((i,j),())):return
@@ -127,7 +135,7 @@ class City(Model):
                       or t.get('highway') or t.get('amenity') or t.get('railway') or t.get('water')):continue
             street=t.get('highway')
             if street in ['path','footway','cycleway','steps'] and t.get('area')!='yes' or t.get('railway')=='rail':
-                if t.get('tunnel')=='yes':continue
+                if t.get('tunnel')=='yes' or k in footbridges.SPANS:continue
                 rail=t.get('railway')=='rail'
                 shade='867865' if rail else 'a15343' if street=='cycleway' else 'b69e73' if street=='path' else 'c3b4a0'
                 for a,b in zip(p,p[1:]):
@@ -356,10 +364,20 @@ class City(Model):
                 if not shapely.contains_xy(part,*p):continue
                 kind='pine' if forest or math.dist(p,HILL)<310 else None
                 self.try_plant(*p,self.rnd(.56,1.42),kind)
+        # Grass belongs in open ground, never on a road, a paved plaza or
+        # under an open arcade. Keep all random draws independent of filtering.
+        hardscape=STRtree([Polygon(p) for p,k in self.map_hues if k not in (FIELD,GRASS)])
         for _ in range(10500):
             x,z=self.rnd(2430,13350),self.rnd(-3300,4460)
             if self.free(x,z,.65):
-                self.add('fieldgrass',x,-.08,z,self.rnd(0,6.3),self.rnd(.83,2.3))
+                yaw,size=self.rnd(0,6.3),self.rnd(.83,2.3)
+                pt=Point(x,z)
+                on_road=any(self.g.lines[i].distance(pt)<self.g.edges[i][2]+2.1
+                            for i in self.g.lookup.query(pt,predicate='dwithin',distance=18.))
+                indoors=5830<x<5920 and -2185<z<-2062
+                if not (indoors or on_road or barrios.reserved(x,z)
+                        or len(hardscape.query(pt,predicate='dwithin',distance=.8))):
+                    self.add('fieldgrass',x,-.045,z,yaw,size)
                 if self.rnd(0,1)<.19:self.try_plant(x,z,self.rnd(.59,1.41),self.choose(['pine','bush','tree1','tree2']),6.)
 
     def landmarks(self):
@@ -383,6 +401,8 @@ class City(Model):
         shopping_street(self)
         plazas(self)
         barrios.landmarks(self)
+        footbridges.build(self)
+        glorietas.build(self)
         parking.perales_signs(self)
         coliseum(self)
         ring(self)
@@ -456,7 +476,7 @@ class City(Model):
 
     def build(self):
         start=time.monotonic()
-        for step in (buildings,City.ground,City.roads,City.landmarks,City.river,City.plants,City.services,parking.build):
+        for step in (buildings,City.ground,City.roads,City.landmarks,City.river,City.plants,City.services,parking.build,boundaries.build):
             step(self)
             print(f'{time.monotonic()-start:.1f} s  {step.__name__}  {sum(b.count for b in self.buffers.values()):,} vertices',flush=True)
         self.serialize(ROOT/'city.k13')
@@ -468,6 +488,7 @@ class City(Model):
             lakes=[list(lake.exterior.coords) for lake in self.lakes],
             bank=BANK,docks=self.g.docks,hill=HILL,terrain=self.relief.data,airfield=AIRFIELD,spawn=START,sport=TOWN,
             polygons=self.polygons,bridges=self.bridges,labels=self.labels,hits=self.hits,
+            decks=self.decks,promenades=self.promenades,boundaries=self.boundaries,islands=self.islands,
             parking=self.parking,parked=self.parked,garages=self.garages,stations=self.metros,points=self.points,
             lights=[(x,z,self.relief.at(x,z)) for x,z in self.lights],ramps=self.ramps)
         def clean(v):

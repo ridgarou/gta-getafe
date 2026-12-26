@@ -192,6 +192,32 @@ void fragment(){
 		c=mix(scene*.53,reflected,.138+.248*edge);
 		emission=scene*(.326+night*glow)*(.981-.34*edge)+reflected*(.097+.138*edge);
 		polish=.13;
+	}else if(k==50 || k==51){
+		// Coordinates in metres. Crossed wires open up to reveal what is behind.
+		vec2 repeat_uv=(k==50)?vec2(UV.x*6.2,0.):vec2(UV.x+UV.y,UV.x-UV.y)*8.;
+		vec2 f=abs(fract(repeat_uv)-.5);
+		float gap=k==50?f.x:min(f.x,f.y);
+		float edge=k==50?.091:.056;
+		// Thin wires merge into the frame at a distance. Avoid a moiré curtain.
+		if(gap>edge || -VERTEX.z>(k==50?72.:45.))discard;
+		c*=.77+.28*(1.-gap/edge);
+		polish=.36;
+	}else if(k==48){
+		// Skyline through diffusing polycarbonate over the covered gallery.
+		vec3 daylight=sky_glass(normalize(vec3(incident.x,abs(incident.y)+.4,incident.z)),2.35);
+		vec3 transmittance=c*(.55+daylight*.64);
+		emission=transmittance*mix(.79,.13,night);
+		c*=.47;
+		polish=.22;
+	}else if(k==49){
+		// Honed stone paving. The joints follow the axis of the gallery.
+		vec2 local=g-vec2(5876.4,-2124.5);
+		vec2 uv=vec2(dot(local,vec2(.97665,-.21481)),dot(local,vec2(.21481,.97665)));
+		c*=.72+.65*material(uv*.35,4.).r;
+		c*=1.-.205*grid(uv/.5,.009)*far_detail;
+		c*=1.-.38*smoothstep(8.9,10.38,abs(uv.x))*smoothstep(5.5,6.3,abs(uv.y));
+		emission=c*(.136+.16*night);
+		polish=.253;
 	}else if(k==38){
 		// Slate shingles over the pavilion and lantern roof.
 		vec2 st=wall*vec2(4.,5.6);
@@ -253,6 +279,13 @@ void fragment(){
 		float blend=max(altitude,dist*.64);
 		vec3 tint=clamp(ortho*1.45+.32,vec3(.69),vec3(1.23));
 		c=mix(c*tint,ortho*(.88+.4*noise2(g*.022)),blend*.94);
+	}
+	// The central skylight and sign lighting bounce onto the two arcades.
+	if(g.x>5854. && g.x<5899. && g.y>-2178. && g.y<-2071. && p.y<9.){
+		vec2 local=g-vec2(5876.4,-2124.5);
+		vec2 uv=abs(vec2(dot(local,vec2(.97665,-.21481)),dot(local,vec2(.21481,.97665))));
+		float inside=(1.-smoothstep(10.24,10.55,uv.x))*(1.-smoothstep(49.4,51.35,uv.y));
+		emission+=c*vec3(1.,.945,.862)*inside*(.121+.041*night);
 	}
 	c-=max(c-.72,vec3(0.))*.19*(1.-night);
 	ALBEDO=OUTPUT_IS_SRGB?max(c,vec3(0.)):pow(max(c,vec3(0.)),vec3(2.2));

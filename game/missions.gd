@@ -13,7 +13,7 @@ const CHAPTERS=[
 		["stop",353.08,-1550.29,"Frena junto a la universidad, en Las Margaritas"]]],
 	["La cara B","Cris","El concierto del sábado sigue en pie. Necesitamos los carteles del Bercial y el permiso del estadio.",690,0,[
 		["stop",-483.9,-2182.3,"Recoge los carteles de El Bercial"],
-		["gate",982.1,-2171.1,"Cruza la avenida del norte"],
+		["gate",821.45,-2302.8,"Sigue la avenida María Zambrano hasta la Fuente de Goya"],
 		["stop",1290.1,-2251.5,"Deja los carteles junto al Coliseum"],
 		["foot",1302,-2257,"Acércate a pie a la puerta del estadio"]]],
 	["Cambio de marcha","Ali","Hemos montado un circuito que une Getafe Norte, Los Molinos y El Casar. Tu vuelta cuenta al cruzar la salida.",875,290,[
@@ -74,6 +74,7 @@ const CHAPTERS=[
 		["land",786,1420,"Aterriza y frena en la pista de la base"]]]
 ]
 const WALK=9
+const PERALES=10
 const EXTRAS=[
 	["La nocturna","Ali","Carrera urbana del Centro a Perales. El reloj comienza en el primer arco.",910,590,[
 		["gate",166,-484,"Salida en la calle Madrid"],["gate",921,-655,"Entra en Juan de la Cierva"],
@@ -116,7 +117,21 @@ const EXTRAS=[
 		["foot",-81.7,-38.9,"Llega a la plaza de la Constitución"],
 		["foot",101.,80.,"Mira el chapitel de la Magdalena"],
 		["foot",45.,-176.,"Pasa por el Hospitalillo de San José"],
-		["foot",469.,-268.4,"Termina en la plaza de las Eras"]]]
+		["foot",469.,-268.4,"Termina en la plaza de las Eras"]]],
+	["La cinta de Perales","Cris","Olvidé la maqueta de Radio 13 en El Carmen. Pregunta en información, recoge la cinta en la galería de arriba y sal por la puerta norte.",825,0,[
+		["foot",5842.58,-2117.06,"Empieza a pie en El Carmen, calle Groenlandia"],
+		["gallery",5875.48,-2124.3,"Entra y pregunta en el kiosco de información",.07],
+		["gallery",5877.14,-2116.47,"Gira a la derecha y busca la escalera sur",.07],
+		["gallery",5882.78,-2116.38,"Acércate al pie de la escalera",.07],
+		["gallery",5885.62,-2103.5,"Sube al primer piso por la escalera sur",4.62],
+		["gallery",5889.19,-2104.29,"Gira hacia los escaparates",4.62],
+		["gallery",5894.27,-2081.2,"Recoge la cinta en el extremo de la galería",4.62],
+		["gallery",5878.35,-2077.7,"Cruza la pasarela interior sobre el vestíbulo",4.62],
+		["gallery",5863.61,-2144.71,"Avanza hasta la escalera del lado norte",4.62],
+		["gallery",5867.18,-2145.5,"Gira hacia el rellano de la escalera",4.62],
+		["gallery",5869.95,-2132.91,"Baja a la planta de acceso",.07],
+		["gallery",5873.36,-2133.66,"Ve hacia el centro del pasillo",.07],
+		["gallery",5864.04,-2176.05,"Sal por la puerta norte con la maqueta",.07]]]
 ]
 var story:=0
 var index:=-1
@@ -269,6 +284,7 @@ func step(game,dt:float):
 				done=v.code==initial_vehicle
 				if !done:game.notify_user("Necesitas el vehículo del encargo","danger")
 		"foot":done=v==null and distance<5.4
+		"gallery":done=v==null and distance<1.38 and absf(game.hero.position.y-current[4])<.43
 		"paint":
 			done=v==null and distance<9. and game.paint_time>=last_stage
 			if done:game.traffic.vandalism(1,game,"Pintura en la plaza")

@@ -81,14 +81,25 @@ https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities
 https://creativecommons.org/licenses/by/4.0/
 Capa OI.OrthoimageCoverage. Mosaico, reducción de resolución, compresión y
 superposición con el callejero jugable. Ampliación del Centro de 4096 x 4096
-píxeles consultada en 2026. La pista del aeroclub es ficticia.
+píxeles consultada en 2026. El paquete zoom.k13 incorpora las 32 teselas
+del mosaico municipal y otros 52 acercamientos de barrios, edificios y
+pasarelas. Las sumas están en tools/data/zoom.sha256. Estas imágenes se
+muestran en el mapa sin conexión. La pista del aeroclub es ficticia.
+
+Cerramientos y pasarelas
+Los datos de tools/data/boundaries.json.gz proceden de OpenStreetMap y
+sus colaboradores, bajo ODbL 1.0, como el extracto principal de Getafe.
+https://www.openstreetmap.org/copyright
+Se han ajustado longitudes, huecos, alturas y materiales. La galería,
+los locales y el perímetro deportivo son diseños para el juego.
+https://github.com/ridgarou/gta-getafe/blob/v0.5.0/docs/REFERENCIAS_05.md
 
 Fachadas, monumentos y postales
 Los perfiles de altura, las épocas y los retranqueos son adaptaciones
 simplificadas de los edificios de Getafe a las huellas de OpenStreetMap.
 Las fachadas, tiendas y rótulos interpretan la ciudad para el juego.
 Se han creado dos atlas originales de escaparates con asistencia generativa.
-Las 40 postales son imágenes renderizadas en el juego.
+Las 70 postales son imágenes renderizadas en el juego.
 Los textos e imágenes municipales y el estudio de J. M. Real Pingarrón
 sobre el chapitel de la Magdalena han servido como referencias visuales.
 https://museo.getafe.es/omeka/collections/show/31

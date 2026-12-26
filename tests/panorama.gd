@@ -74,6 +74,31 @@ func start():
 		expect(cam.global_transform.is_finite() and cam.fov<=83.1,entry[0]+" bounded zoom and tilt")
 		game.back()
 		expect(!view.active and game.state=="map" and ui.chart.preview==i and ui.browse_postcards,"Retain selected guide")
+	var route_points=0
+	for i in [40,41,57,58,59,60,61,62,63,64,67]:
+		ui._show_view(i)
+		ui._panorama()
+		var trail=view.tour
+		expect(trail.cursor==-1 and trail.points.size()>6,"Reversible preview "+str(i))
+		var first=trail.entry
+		for k in range(first,trail.points.size()):
+			expect(view.step(game,1.),"Advance "+str(i)+" / "+str(k))
+			view.update(game,.4)
+			var feet=trail.points[k]
+			var p=Vector2(feet.x,feet.z)
+			expect(cam.position.distance_to(feet+Vector3.UP*view.EYE)<.01,"Eye follows deck "+str(feet))
+			expect(absf(nav.walking_ground(p,feet.y)-feet.y)<.13,"Physical landing "+str(feet))
+			expect(nav.resolve(p,.34,feet.y).distance_to(p)<.04,"Open on foot "+str(feet))
+			expect(trail.cursor==k and !trail.label().is_empty(),"Progress caption")
+			route_points+=1
+		expect(!view.step(game,1.),"Stop at opposite end")
+		for k in range(trail.points.size()-2,-1,-1):
+			expect(view.step(game,-1.) and trail.cursor==k,"Return "+str(i)+" / "+str(k))
+			view.update(game,.42)
+		expect(!view.step(game,-1.),"Return to the first stop")
+		game.back()
+		expect(game.focus3()==start_position and game.vehicle==car and game.sim_time==time,"Tour never moves avatar")
+	print("Preview · 11 starting views · ",route_points," forward stops checked")
 	var roads=0
 	var forward=0
 	for entry in ui.directory.entries:
@@ -102,6 +127,19 @@ func start():
 	view.handle(game,null,KEY_F)
 	expect(game.vehicle==null and game.focus2().distance_to(game.Guide.VIEWS[0][1])<.2,"Travel lands on foot")
 	expect(car.position==start_position,"Vehicle stays behind")
+	for i in [40,57,60,64]:
+		game.set_state("map")
+		ui._filter()
+		ui._show_view(i)
+		ui._panorama()
+		var upper=Vector3.ZERO
+		for _point in view.tour.points:
+			if !view.step(game,1.):break
+			view.update(game,.37)
+			upper=view.tour.points[view.tour.cursor]
+			if upper.y>(4.5 if i==40 else 5.9):break
+		view.handle(game,null,KEY_F)
+		expect(!view.active and game.state=="play" and upper.y>4.5 and game.focus3().distance_to(upper)<.12,"Travel from preview onto the right floor "+str(i)+" at "+str(upper)+" actual "+str(game.focus3()))
 	game.sfx.shutdown()
 	game.queue_free()
 	await process_frame

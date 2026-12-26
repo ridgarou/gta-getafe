@@ -20,6 +20,7 @@ var lens_tilt:=0.
 var lens:=false
 var portrait:=-1
 var saved_visibility:=true
+var occluders:Array[Node3D]=[]
 var mouse_free:=false
 var recoil:=0.
 var cockpit=preload("res://game/cockpit.gd").new()
@@ -84,7 +85,29 @@ func photo_start(game):
 			lens_origin=game.nav.camera_point(lens_origin,lens_origin+nose)
 	_photo_visibility(game)
 
+func _restore_traffic():
+	for v in occluders:
+		if is_instance_valid(v):v.visible=true
+	occluders.clear()
+
 func _photo_visibility(game):
+	_restore_traffic()
+	# Authored eye positions can fall inside parked vans or passing buses.
+	# Hide only vehicles in the near field of this lens. The world is paused.
+	if lens and portrait>=0:
+		var eye=Vector2(lens_origin.x,lens_origin.z)
+		var aim:Vector3=game.Guide.VIEWS[portrait][3]
+		var line=Vector2(aim.x,aim.z)-eye
+		for v in game.traffic.nearby:
+			if !v.visible or absf(v.position.y-lens_origin.y)>4.4:continue
+			var axis=Vector2(sin(v.rotation.y),cos(v.rotation.y))*maxf(0.,(v.spec.length-v.spec.width)*.5)
+			var hull=Geometry2D.get_closest_points_between_segments(eye,eye+line.limit_length(5.),v.flat()-axis,v.flat()+axis)
+			if hull[0].distance_to(hull[1])<v.spec.width*.5+.71:
+				occluders.append(v)
+				v.visible=false
+				if v.pilot and v.pilot.visible:
+					occluders.append(v.pilot)
+					v.pilot.visible=false
 	game.hero.visible=!lens and (!game.vehicle or game.vehicle.drive_type=="two")
 	game.city.update_detail(lens_origin if lens else game.focus3())
 
@@ -93,6 +116,7 @@ func cycle_photo(game):
 	_photo_visibility(game)
 
 func photo_end(game):
+	_restore_traffic()
 	game.hero.visible=saved_visibility
 	game.city.update_detail(game.focus3())
 	reset=true

@@ -241,6 +241,9 @@ func _draw():
 		if full and show_layers==ZONES and zoom<1.82 and code=="garage":continue
 		if full and show_layers in [TAPES,PLACES]:continue
 		var target_color=MINT if code=="garage" else Color("8ed8fd") if code in ["air","dock","metro"] else Color("f5dabd")
+		if code=="clinic":target_color=Color("78e6c6")
+		elif code=="retail":target_color=HONEY
+		elif code=="bridge":target_color=Color("a8d7f0")
 		dot(loc,9 if full else 8,INK)
 		symbol({"metro":"travel","dock":"pin","jump":"flag"}.get(code,code),loc,6 if full else 5.56,target_color)
 		if full:

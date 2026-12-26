@@ -6,6 +6,7 @@ import paseo
 import crossings
 import residential
 import parking
+import boundaries
 from botany import tree, palm, conifer, bush
 
 def foliage(m,x,y,z,rx,ry,rz,c,seed):
@@ -136,11 +137,26 @@ class Catalogue:
         crossings.register(self)
         residential.register(self)
         parking.register(self)
+        boundaries.register(self)
         m=self.register('fieldgrass')
-        for i in range(5):
-            a=math.tau*i/5
-            x,z=.4*math.cos(a),.38*math.sin(a)
-            m.tri((x-.14,0,z-.2),(x+.16,0,z+.18),(x+.24,.31+.06*i,z),'b2ad53',n=(0,1,0))
+        # Softly curved narrow blades of dry Mediterranean grass. A few
+        # differently sized tufts share a single draw call per sector.
+        for j in range(5):
+            theta=2.399963*j
+            cx,cz=.17*math.sqrt(j)*math.cos(theta),.17*math.sqrt(j)*math.sin(theta)
+            for i in range(9):
+                a=2.399963*i+theta*.42
+                reach=.027+.019*i
+                height=.17+.178*((i*17+j*31)%23)/23.
+                dx,dz=math.cos(a)*reach,math.sin(a)*reach
+                nx,nz=math.sin(a)*.009,-math.cos(a)*.009
+                def blade(t,s):
+                    return (cx+dx*(.21+t*t)+nx*s*(1.-t*.48),
+                            t*height,cz+dz*(.21+t*t)+nz*s*(1.-t*.48))
+                m.quad(blade(0,-1),blade(0,1),blade(.63,1),blade(.63,-1),
+                       ('807b41','84854c','797d42')[i%3],n=(0,1,0))
+                m.tri(blade(.63,-1),blade(.63,1),blade(1.,0.),
+                      ('b2a25f','a79f58','979a54')[j%3],n=(0,1,0))
 
     def register(self,name,func=None,*args):
         i=len(self.names)

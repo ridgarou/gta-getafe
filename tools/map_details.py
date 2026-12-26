@@ -42,11 +42,25 @@ def build():
             category = 'park' if tags.get('leisure') == 'park' else 'garden'
         elif tags.get('leisure') == 'pitch':
             category = 'pitch'
+        elif tags.get('landuse') in ('industrial','retail','commercial','education','construction'):
+            category = 'campus' if tags['landuse']=='education' else 'business' if tags['landuse']!='construction' else 'plot'
+        elif tags.get('landuse') in ('farmland','meadow','orchard','greenfield','farmyard'):
+            category = 'field'
+        elif tags.get('amenity') in ('school','college','hospital','university','kindergarten') and not tags.get('building'):
+            category = 'campus'
+        elif tags.get('amenity')=='parking' and tags.get('parking') not in ('underground','multi-storey'):
+            category = 'carpark'
+        elif tags.get('highway')=='pedestrian' and tags.get('area')=='yes':
+            category = 'square'
+        elif tags.get('leisure')=='playground':
+            category = 'play'
+        elif tags.get('natural')=='water' or tags.get('water') or tags.get('leisure')=='swimming_pool':
+            category = 'water'
         if category and len(pts) >= 4 and pts[0] == pts[-1]:
             shape = Polygon(pts).buffer(0).intersection(area).simplify(.54)
             polygons = sorted(items(shape,Polygon),key=lambda p:-p.area)
             for i, poly in enumerate(polygons):
-                if poly.area < 80:
+                if poly.area < (29 if category in ('square','carpark','water','play') else 80):
                     continue
                 features.append([category, flat(list(poly.exterior.coords)[:-1])])
                 if i == 0 and category == 'park' and tags.get('name'):

@@ -2,6 +2,20 @@ extends RefCounted
 ## Compact local gazetteer. Returned points always lie on one of the source
 ## segments for that street or at the authored landing point for a landmark.
 const GENERIC=["","Vía urbana","Zona peatonal","Vía de servicio","Camino rural","Calle sin nombre"]
+# Common names should take the player to the front entrance. The two
+# interior photographs remain searchable by name and by storey.
+const ALIASES={
+	"el carmen":"Centro Comercial El Carmen · Perales del Río",
+	"carmen":"Centro Comercial El Carmen · Perales del Río",
+	"cc el carmen":"Centro Comercial El Carmen · Perales del Río",
+	"cc perales":"Centro Comercial El Carmen · Perales del Río",
+	"centro comercial de perales":"Centro Comercial El Carmen · Perales del Río",
+	"planta alta":"Galería de El Carmen",
+	"el carmen planta alta":"Galería de El Carmen",
+	"planta baja":"El Carmen · Planta baja",
+	"lazo":"Lazo Azul · Victoria Kent",
+	"base aerea":"Acceso al aeroclub"
+}
 var entries:=[]
 var registered:={}
 
@@ -57,6 +71,9 @@ func _without_links(value:String)->String:
 
 func find_places(query:String)->Array:
 	var key=normalize(query)
+	if key.begins_with("cs "):key="centro de salud "+key.substr(3)
+	elif key.begins_with("c s "):key="centro de salud "+key.substr(4)
+	var alias=ALIASES.get(key,"")
 	var compact=_without_links(key)
 	var tokens=key.split(" ",false)
 	if tokens.size()>2:
@@ -69,9 +86,10 @@ func find_places(query:String)->Array:
 			if item[2].find(token)<0:
 				ok=false
 				break
-		if !ok:continue
+		if !ok and item[0]!=alias:continue
 		var score=item[3]
 		if item[2]==key:score-=32
+		elif item[0]==alias:score-=24
 		# Prefer the whole name without articles over a partial match in a longer name.
 		elif not compact.is_empty() and _without_links(item[2])==compact:score-=20
 		elif item[2].begins_with(key):score-=12

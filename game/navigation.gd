@@ -11,6 +11,8 @@ var lanes := {}
 var signals := {}
 var zones := {}
 var bins := {}
+var fences := {}
+var walkways := {}
 var roads := {}
 var districts := {}
 var bounds: Rect2
@@ -88,6 +90,17 @@ func build(source:Dictionary):
 			poly.append(q)
 			r=r.expand(q)
 		_distribute(bins,r.grow(7.),BIN,[r,float(h[1]),poly])
+	for row in data.get("boundaries",[]):
+		var a=vec(row)
+		var b=Vector2(row[2],row[3])
+		_distribute(fences,Rect2(a,b-a).abs().grow(7.),BIN,
+			[a,b,float(row[4]),float(row[5]),float(row[6]),int(row[7])])
+	for row in data.get("decks",[]):
+		var a=Vector2(row[0],row[2])
+		var b=Vector2(row[3],row[5])
+		var width=float(row[6])*.5
+		_distribute(walkways,Rect2(a,b-a).abs().grow(width+.25),BIN,
+			[a,b,float(row[1]),float(row[4]),width,int(row[7])])
 	for key in data.districts:
 		var poly:=PackedVector2Array()
 		for q in data.districts[key]:poly.append(vec(q))
@@ -380,8 +393,43 @@ func ground(p:Vector2)->float:
 	if lake_bounds.has_point(p) and in_lake(p):return .034
 	return .062
 
+# A walkway occupies a finite strip. Test the previous height before stepping
+# up, so ground traffic or a pedestrian passing UNDER it never rides the deck.
+func _surface(row:Array,p:Vector2)->float:
+	var edge:Vector2=row[1]-row[0]
+	var t=edge.dot(p-row[0])/edge.length_squared()
+	var foot:Vector2=row[0]+t*edge
+	if foot.distance_squared_to(p)>row[4]*row[4]:return -INF
+	# Small end overlap fills seams. Footbridges have rounded landings at bends.
+	if (t<0. or t>1.) and (t-clampf(t,0.,1.))**2*edge.length_squared()>.016:
+		if row[5]==0 or p.distance_squared_to(row[0] if t<0. else row[1])>row[4]**2:return -INF
+	return lerpf(row[2],row[3],clampf(t,0.,1.))
+
+func walking_ground(p:Vector2,previous_y:float)->float:
+	var h=ground(p)
+	for row in walkways.get(Vector2i((p/BIN).floor()),[]):
+		var y=_surface(row,p)
+		if y<=previous_y+.36:h=maxf(h,y)
+	return h
+
+func _fence_contact(p:Vector2,radius:float,bottom:float)->Vector2:
+	for row in fences.get(Vector2i((p/BIN).floor()),[]):
+		var a:Vector2=row[0]
+		var b:Vector2=row[1]
+		var t=clampf((p-a).dot(b-a)/a.distance_squared_to(b),0.,1.)
+		var h=lerpf(row[2],row[3],t)
+		if h+row[4]<=bottom+.12 or h>bottom+(.65 if row[5]==0 else 1.65):continue
+		var point=a.lerp(b,t)
+		var gap=radius+(.075 if row[5]==0 else .13)
+		if p.distance_squared_to(point)>=gap*gap:continue
+		var axis=point.direction_to(p)
+		if axis.is_zero_approx():axis=a.direction_to(b).orthogonal()
+		p=point+axis*gap
+	return p
+
 func roof_at(p:Vector2)->float:
 	var h=ground(p)
+	for strip in walkways.get(Vector2i((p/BIN).floor()),[]):h=maxf(h,_surface(strip,p))
 	for row in bins.get(Vector2i((p/BIN).floor()),[]):
 		if row[0].has_point(p) and Geometry2D.is_point_in_polygon(p,row[2]):h=maxf(h,row[1])
 	return h
@@ -408,6 +456,7 @@ func resolve(p:Vector2,radius:float,bottom:float,allow_water:=false,_car:=false)
 		if d<.0000001:axis=rect.get_center().direction_to(contact)
 		elif inside:axis=-axis
 		p=contact+axis*(radius+.001)
+	p=_fence_contact(p,radius,bottom)
 	if not allow_water and bottom<2. and lake_bounds.has_point(p):
 		p=lake_contact(p,radius)
 	elif not allow_water and bottom<2. and in_water(p):
@@ -435,8 +484,15 @@ func camera_point(pivot:Vector3,wanted:Vector3)->Vector3:
 	for step in range(1,steps+1):
 		var q=pivot.lerp(wanted,float(step)/steps)
 		var v=Vector2(q.x,q.z)
+		var cell=Vector2i((v/BIN).floor())
 		var bad=false
-		for row in bins.get(Vector2i((v/BIN).floor()),[]):
+		for strip in walkways.get(cell,[]):
+			var surface=_surface(strip,v)
+			if q.y>surface-.65 and q.y<surface+.18:
+				bad=true
+				break
+		if !bad and fences.has(cell):bad=_fence_contact(v,.13,q.y).distance_squared_to(v)>.001
+		for row in bins.get(cell,[]):
 			if row[1]<q.y-.2:continue
 			if row[0].has_point(v) and Geometry2D.is_point_in_polygon(v,row[2]):
 				bad=true

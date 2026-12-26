@@ -67,7 +67,9 @@ func _objective():
 	var d=g.focus2().distance_to(g.destination)
 	if d<4.2:return
 	var height=g.nav.ground(g.destination)+3.94
-	if !is_custom and g.jobs.active and g.jobs.current[0]=="air":height=g.jobs.current[4]+31.
+	if !is_custom and g.jobs.active:
+		if g.jobs.current[0]=="air":height=g.jobs.current[4]+31.
+		if g.jobs.current[0]=="gallery":height=g.jobs.current[4]+1.85
 	var point=Vector3(g.destination.x,height,g.destination.y)
 	var behind=g.camera.is_position_behind(point)
 	var projected=g.camera.unproject_position(point)
