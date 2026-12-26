@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Getafe · Kilómetro 13 | Visita en 360°</title>
+<link rel="icon" href="data:,">
+<style>/*VISOR_CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">GETAFE <b>KM 13</b></div>
+  <span class="edition">VISITA 360° <span>/</span> 0.4.0</span>
+  <nav aria-label="Herramientas">
+    <button id="panel" title="Mostrar u ocultar el explorador (M)" aria-controls="explore" aria-expanded="true"><i data-icon="map"></i><span>Plano</span></button>
+    <button id="info" title="Controles y créditos" aria-label="Controles y créditos"><i data-icon="help"></i></button>
+    <a class="get" href="https://github.com/ridgarou/gta-getafe/releases/download/v0.4.0/GetafeK13-0.4.0-Windows-x64.zip" title="Descargar el ZIP de Windows 11 de 64 bits"><i data-icon="download"></i>Juego <span>para Windows</span></a>
+  </nav>
+</header>
+<main>
+<section id="viewer" aria-label="Panorámica del videojuego">
+  <div id="panorama" tabindex="0" role="region" aria-label="Arrastra para mirar en cualquier dirección. Usa las flechas y los botones de zoom.">
+    <canvas id="sphere"></canvas>
+    <div id="fallback" hidden><div id="sides"></div></div>
+  </div>
+  <div id="shade"></div>
+  <div id="heading" aria-live="polite">
+    <div class="eyebrow"><span id="counter"></span><span id="district"></span><span id="clock"></span></div>
+    <h1 id="place"></h1>
+  </div>
+  <div id="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 42 42" id="pointer"><path fill="#fffdf3" d="M21 2L8 37L21 30Z"/><path fill="#4bebca" d="M21 2L34 37L21 30Z"/></svg></div>
+  <span id="loading" role="status">Abriendo la visita…</span>
+  <div id="foot">
+    <div id="spotHint"></div>
+    <div class="controls">
+      <button id="prev" title="Lugar anterior (A)" aria-label="Lugar anterior"><i data-icon="back"></i></button>
+      <button id="next" title="Lugar siguiente (D)" aria-label="Lugar siguiente">Siguiente<i data-icon="next"></i></button>
+      <span class="spacer"></span>
+      <button id="less" aria-label="Alejar" title="Alejar (−)"><i data-icon="less"></i></button>
+      <button id="more" aria-label="Acercar" title="Acercar (+)"><i data-icon="more"></i></button>
+      <button id="reset" title="Volver al encuadre original (Inicio)" aria-label="Encuadre original"><i data-icon="target"></i></button>
+      <button id="full" title="Pantalla completa (F)" aria-label="Pantalla completa"><i data-icon="full"></i></button>
+    </div>
+    <div class="assist"><span>Arrastra para girar · Rueda para acercar</span><span>Vistas del juego</span></div>
+  </div>
+  <noscript>Abre este archivo con JavaScript activado en Edge, Chrome o Firefox.</noscript>
+</section>
+<aside id="explore" aria-label="Explorar Getafe">
+  <div class="tabs">
+    <button id="streets" aria-pressed="true"><i data-icon="layers"></i>Callejero</button>
+    <button id="ortho" aria-pressed="false" title="Ortofoto del IGN (O)">Aérea IGN</button>
+    <button id="bigMap" title="Ampliar el plano" aria-label="Ampliar el plano" aria-pressed="false"><i data-icon="full"></i></button>
+  </div>
+  <div id="mapHolder">
+    <canvas id="map" aria-label="Plano del juego. Pulsa un punto numerado para visitar el lugar." tabindex="0"></canvas>
+    <div class="mapTools">
+      <button id="mapIn" title="Acercar plano" aria-label="Acercar plano"><i data-icon="more"></i></button>
+      <button id="mapOut" title="Alejar plano" aria-label="Alejar plano"><i data-icon="less"></i></button>
+      <button id="center" title="Centrar en la panorámica" aria-label="Centrar en la panorámica"><i data-icon="target"></i></button>
+      <button id="extent" title="Todo el municipio (Fin)" aria-label="Todo el municipio"><i data-icon="map"></i></button>
+    </div>
+    <div id="focusMark" hidden><span id="markTitle"></span><button id="drop" title="Quitar marca" aria-label="Quitar marca"><i data-icon="close"></i></button></div>
+    <div id="attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span id="source" hidden> · <a href="https://www.scne.es/" target="_blank" rel="noopener">PNOA 2026 · CC BY 4.0</a></span></div>
+  </div>
+  <div class="searchBar">
+    <label for="q"><i data-icon="find"></i></label><input id="q" type="search" autocomplete="off" placeholder="Buscar calle, barrio o postal" maxlength="60" aria-label="Buscar entre las 1.291 entradas">
+    <button id="clear" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" hidden><i data-icon="close"></i></button><kbd id="hint">B</kbd>
+  </div>
+  <div class="lists">
+    <select id="walk" aria-label="Recorrido de postales"></select>
+    <span id="amount" aria-live="polite"></span>
+  </div>
+  <div id="results" role="region" aria-label="Resultados"></div>
+</aside>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+ <div class="modalTitle"><h2 id="helpTitle">Visita de Getafe en 360°</h2><button id="close" aria-label="Cerrar"><i data-icon="close"></i></button></div>
+ <p>Hay 40 puntos de vista del juego. Puedes girar en cada uno y saltar a otra postal. Para moverte libremente por las calles, abre el juego y pulsa <kbd>M</kbd>, <kbd>B</kbd>, escribe el nombre, acepta con <kbd>Intro</kbd> y pulsa <kbd>V</kbd>.</p>
+ <dl>
+ <dt>Arrastrar · Flechas</dt><dd>Girar la vista o mover el mapa.</dd>
+ <dt>Rueda · + y −</dt><dd>Acercar o alejar la zona activa.</dd>
+ <dt>A · D</dt><dd>Postal anterior o siguiente del recorrido.</dd>
+ <dt>Inicio · Fin</dt><dd>Restaurar el encuadre o ver el municipio.</dd>
+ <dt>B · O · M</dt><dd>Buscar, alternar la foto aérea o abrir el mapa.</dd>
+ <dt>F · Esc</dt><dd>Pantalla completa y volver.</dd>
+ </dl>
+ <h3>Del plano a la escena</h3>
+ <p>Elige una calle para situarla en el plano. Si no tiene postal, verás las vistas cercanas y la distancia en línea recta. El abanico verde indica hacia dónde mira la cámara. Algunas postales tienen una cámara elevada y un punto de llegada distinto.</p>
+ <p>El recorrido <strong>A pie de calle</strong> une las nueve paradas de Radio 13. Actívalo también dentro del juego con <kbd>J</kbd>. El resto de los grupos de este visor son sugerencias para explorar.</p>
+ <h3>Datos y licencias</h3>
+ <p>Escenas de Getafe · Kilómetro 13, versión 0.4.0. Entorno adaptado para jugar y aeroclub ficticio. El visor funciona sin conexión. La descarga y los enlaces de consulta sí usan internet.</p>
+ <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. Obra derivada de PNOA y MDT05, 2026, <a href="https://www.scne.es/" target="_blank" rel="noopener">IGN y SCNE</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Volúmenes adaptados de la Dirección General del Catastro.</p>
+ <p><a target="_blank" rel="noopener" href="https://github.com/ridgarou/gta-getafe/tree/v0.4.0/world">Datos del juego</a> · <a target="_blank" rel="noopener" href="https://github.com/ridgarou/gta-getafe/blob/v0.4.0/docs/REFERENCIAS.md">Referencias</a> · <a target="_blank" rel="noopener" href="https://github.com/ridgarou/gta-getafe/blob/v0.4.0/docs/licencias/FUENTES.txt">Créditos</a></p>
+ <details><summary>Licencias de las tipografías</summary><pre>FONT_NOTICES</pre></details>
+</dialog>
+<script>/*VISOR_DATA*/</script>
+<script>/*VISOR_JS*/</script>
+</body></html>
